@@ -27,6 +27,13 @@
             <button class="topic-cancel" id="cancelTopicBtn" type="button">Cancel</button>
           </form>
 
+          <button class="reminders-section-btn" id="remindersBtn" type="button">
+            <svg class="reminders-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span>Reminders</span>
+          </button>
+
           <nav class="topic-list" id="topicList"></nav>
         </div>
 
@@ -58,7 +65,7 @@
           </div>
         </header>
 
-        <section class="progress-summary" aria-label="Solved progress">
+        <section class="progress-summary" id="progressSummary" aria-label="Solved progress">
           <div class="progress-info">
             <p class="eyebrow">Progress</p>
             <div class="progress-counts">
@@ -72,6 +79,26 @@
               <span id="progressFill"></span>
             </div>
             <h3 id="progressPercent">0%</h3>
+          </div>
+        </section>
+
+        <section class="reminders-filter-summary is-hidden" id="remindersFilterSummary" aria-label="Reminder filters">
+          <div class="reminder-filter-info">
+            <p class="eyebrow">Filter Reminders</p>
+          </div>
+          <div class="reminder-filter-options">
+            <button class="reminder-filter-btn" data-reminder-filter="3" type="button">
+              <span class="filter-label">3 Days</span>
+              <span class="reminder-dot day-3"></span>
+            </button>
+            <button class="reminder-filter-btn" data-reminder-filter="7" type="button">
+              <span class="filter-label">7 Days</span>
+              <span class="reminder-dot day-7"></span>
+            </button>
+            <button class="reminder-filter-btn" data-reminder-filter="15" type="button">
+              <span class="filter-label">15 Days</span>
+              <span class="reminder-dot day-15"></span>
+            </button>
           </div>
         </section>
 
@@ -104,7 +131,7 @@
           </label>
         </section>
 
-        <div class="problem-table-wrap">
+        <div class="problem-table-wrap" id="defaultTableWrap">
           <div class="problem-table" role="table">
             <div role="rowgroup" class="table-head">
               <div role="columnheader">Solved</div>
@@ -139,6 +166,7 @@
             <p>Add a problem and tag it with this topic to make it appear here.</p>
           </div>
         </div>
+        <div class="reminders-container is-hidden" id="remindersContainer"></div>
       </main>
     </div>
 

@@ -3,6 +3,7 @@ const SIDEBAR_WIDTH_KEY = "dsa-prep-sidebar-width";
 const MIN_SIDEBAR_WIDTH = 300;
 const MAX_SIDEBAR_WIDTH = 560;
 const SYSTEM_TOPIC_ALL = "All Problems";
+const SYSTEM_TOPIC_REMINDERS = "Reminders";
 
 function generateUUID() {
   if (typeof crypto !== "undefined" && crypto.randomUUID) {
@@ -80,6 +81,9 @@ const elements = {
   progressFill: document.querySelector("#progressFill"),
   solvedCount: document.querySelector("#solvedCount"),
   unsolvedCount: document.querySelector("#unsolvedCount"),
+  progressSummary: document.querySelector("#progressSummary"),
+  remindersBtn: document.querySelector("#remindersBtn"),
+  remindersFilterSummary: document.querySelector("#remindersFilterSummary"),
   statsStrip: document.querySelector("#statsStrip"),
   statTopics: document.querySelector("#statTopics"),
   statMulti: document.querySelector("#statMulti"),
@@ -89,6 +93,9 @@ const elements = {
   sortNumberBtn: document.querySelector("#sortNumberBtn"),
   sortNameBtn: document.querySelector("#sortNameBtn"),
   emptyState: document.querySelector("#emptyState"),
+  defaultTableWrap: document.querySelector("#defaultTableWrap"),
+  remindersContainer: document.querySelector("#remindersContainer"),
+  tableTools: document.querySelector(".table-tools"),
   problemModal: document.querySelector("#problemModal"),
   modalTitle: document.querySelector("#modalTitle"),
   closeModalBtn: document.querySelector("#closeModalBtn"),
@@ -260,6 +267,20 @@ elements.problemSearchInput.addEventListener("input", () => {
   renderProblems();
 });
 
+if (elements.remindersBtn) {
+  elements.remindersBtn.addEventListener("click", () => {
+    state.selectedTopic = SYSTEM_TOPIC_REMINDERS;
+    persistAndRender();
+  });
+}
+
+document.querySelectorAll(".reminder-filter-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.activeReminderFilter = btn.dataset.reminderFilter;
+    persistAndRender();
+  });
+});
+
 elements.sortNumberBtn.addEventListener("click", () => handleSort("number"));
 elements.sortNameBtn.addEventListener("click", () => handleSort("name"));
 
@@ -404,6 +425,10 @@ function renderTopics() {
     });
     elements.topicList.append(button);
   });
+
+  if (elements.remindersBtn) {
+    elements.remindersBtn.classList.toggle("is-active", state.selectedTopic === SYSTEM_TOPIC_REMINDERS);
+  }
 }
 
 function renderStats() {
@@ -411,8 +436,11 @@ function renderStats() {
   elements.selectedTopicTitle.textContent = state.selectedTopic;
   
   const isSystemTopic = state.selectedTopic === SYSTEM_TOPIC_ALL;
-  elements.renameTopicBtn.classList.toggle("is-hidden", isSystemTopic);
-  elements.deleteTopicBtn.classList.toggle("is-hidden", isSystemTopic);
+  const isReminders = state.selectedTopic === SYSTEM_TOPIC_REMINDERS;
+  
+  elements.renameTopicBtn.classList.toggle("is-hidden", isSystemTopic || isReminders);
+  elements.deleteTopicBtn.classList.toggle("is-hidden", isSystemTopic || isReminders);
+  elements.addProblemBtn.classList.toggle("is-hidden", isReminders);
 
   // Toggle visibility of stats cards
   elements.statTopics.classList.toggle("is-hidden", !isSystemTopic);
@@ -430,6 +458,21 @@ function renderStats() {
 }
 
 function renderProgress() {
+  const isReminders = state.selectedTopic === SYSTEM_TOPIC_REMINDERS;
+  
+  if (elements.progressSummary) {
+    elements.progressSummary.classList.toggle("is-hidden", isReminders);
+  }
+  if (elements.remindersFilterSummary) {
+    elements.remindersFilterSummary.classList.toggle("is-hidden", !isReminders);
+  }
+
+  if (isReminders) {
+    document.querySelectorAll(".reminder-filter-btn").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.reminderFilter === state.activeReminderFilter);
+    });
+  }
+
   const visibleProblems = getBaseVisibleProblems();
   const solved = visibleProblems.filter((problem) => problem.solved).length;
   const unsolved = visibleProblems.length - solved;
@@ -483,93 +526,188 @@ function renderTopicChart() {
     .join("");
 }
 
-function renderProblems() {
-  const visibleProblems = getVisibleProblems();
-  elements.problemRows.innerHTML = "";
-  elements.emptyState.classList.toggle("is-hidden", visibleProblems.length > 0);
-  elements.emptyState.querySelector("h3").textContent = problemSearchQuery ? "No matching problems found" : "No problems here yet";
-  elements.emptyState.querySelector("p").textContent = problemSearchQuery
-    ? "Try a different question number or problem name."
-    : "Add a problem and tag it with this topic to make it appear here.";
+function createProblemRowElement(problem) {
+  const entry = document.createElement("article");
+  entry.className = "problem-entry";
 
-  // Sort problems dynamically
-  const sortedProblems = [...visibleProblems].sort((a, b) => {
-    let comp = 0;
-    if (sortColumn === "number") {
-      comp = naturalSort(a.number, b.number);
-    } else {
-      comp = String(a.name).localeCompare(String(b.name), undefined, { sensitivity: "base" });
-    }
-    return sortDirection === "asc" ? comp : -comp;
+  const platform = getPlatform(problem.link);
+  const detailsId = `details-${problem.id}`;
+  const elapsed = getDaysElapsed(problem.reminderSetAt);
+  const totalDays = Number.parseInt(problem.reminderDays, 10);
+  const isOverdue = !problem.solved && problem.reminderDays && (elapsed > totalDays);
+
+  entry.innerHTML = `
+    <div class="problem-row" role="row">
+      <div role="cell" class="solved-cell">
+        <input class="solved-check" type="checkbox" aria-label="Mark ${escapeAttribute(problem.name)} solved" ${problem.solved ? "checked" : ""} />
+      </div>
+      <div role="cell">${escapeHtml(problem.number)}</div>
+      <div role="cell" class="name-cell">
+        ${isOverdue ? '<span class="overdue-tag">OVERDUE</span>' : ''}
+        <a class="problem-link" href="${escapeAttribute(problem.link)}" target="_blank" rel="noreferrer">
+          <span class="platform-icon ${platform.className}" aria-hidden="true">${platform.icon}</span>
+          <span>${escapeHtml(problem.name)}</span>
+        </a>
+      </div>
+      <div role="cell" class="tips-cell">
+        <button class="description-toggle" type="button" aria-label="Show tips for ${escapeAttribute(problem.name)}" aria-expanded="false" aria-controls="${detailsId}">
+          <span>+</span><strong>Tips</strong>
+        </button>
+      </div>
+      <div role="cell" class="reminder-cell">
+        <span class="reminder-dot ${getReminderClass(problem)}" title="${escapeAttribute(getReminderLabel(problem))}" aria-label="${escapeAttribute(getReminderLabel(problem))}"></span>
+      </div>
+      <div role="cell" class="edit-cell">
+        <button class="edit-row-button" type="button" aria-label="Edit ${escapeAttribute(problem.name)}" title="Edit problem">
+          <span aria-hidden="true">Edit</span>
+        </button>
+      </div>
+    </div>
+    <div class="description-details is-hidden" id="${detailsId}"></div>
+  `;
+
+  const details = entry.querySelector(".description-details");
+  details.innerHTML = problem.tags
+    .filter((tag) => state.topics.includes(tag))
+    .map((tag) => {
+      const text = problem.descriptions[tag] || "No tip added yet.";
+      return `
+        <section class="tip-block">
+          <h4>${escapeHtml(tag)}</h4>
+          <p>${escapeHtml(text)}</p>
+        </section>
+      `;
+    })
+    .join("");
+
+  entry.querySelector(".description-toggle").addEventListener("click", (event) => {
+    const button = event.currentTarget;
+    const expanded = button.getAttribute("aria-expanded") === "true";
+    button.setAttribute("aria-expanded", String(!expanded));
+    button.querySelector("span").textContent = expanded ? "+" : "-";
+    details.classList.toggle("is-hidden", expanded);
   });
+  
+  entry.querySelector(".solved-check").addEventListener("change", (event) => {
+    problem.solved = event.target.checked;
+    persistAndRender();
+  });
+  
+  entry.querySelector(".edit-row-button").addEventListener("click", () => openProblemModal(problem));
+  
+  return entry;
+}
 
+function renderProblems() {
+  const isReminders = state.selectedTopic === SYSTEM_TOPIC_REMINDERS;
+  
+  if (elements.defaultTableWrap) {
+    elements.defaultTableWrap.classList.toggle("is-hidden", isReminders);
+  }
+  if (elements.remindersContainer) {
+    elements.remindersContainer.classList.toggle("is-hidden", !isReminders);
+  }
+  if (elements.tableTools) {
+    elements.tableTools.classList.toggle("is-hidden", isReminders);
+  }
+  
+  const visibleProblems = getVisibleProblems();
+  
+  if (isReminders) {
+    elements.remindersContainer.innerHTML = "";
+    
+    if (visibleProblems.length === 0) {
+      elements.remindersContainer.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="56" height="56" stroke="currentColor" stroke-width="1.25" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+            </svg>
+          </div>
+          <h3>No reminder problems found</h3>
+          <p>Try selecting a different filter interval or add a reminder.</p>
+        </div>
+      `;
+      return;
+    }
+    
+    const groups = {};
+    visibleProblems.forEach((problem) => {
+      const topic = getAssignedTopic(problem);
+      if (!groups[topic]) groups[topic] = [];
+      groups[topic].push(problem);
+    });
+    
+    const sortedTopics = Object.keys(groups).sort((a, b) => {
+      if (a === "Uncategorized") return 1;
+      if (b === "Uncategorized") return -1;
+      return a.localeCompare(b);
+    });
+    
+    sortedTopics.forEach((topic) => {
+      const groupProblems = groups[topic];
+      groupProblems.sort((a, b) => {
+        let comp = 0;
+        if (sortColumn === "number") {
+          comp = naturalSort(a.number, b.number);
+        } else {
+          comp = String(a.name).localeCompare(String(b.name), undefined, { sensitivity: "base" });
+        }
+        return sortDirection === "asc" ? comp : -comp;
+      });
+      
+      const groupSection = document.createElement("section");
+      groupSection.className = "topic-group-section";
+      
+      const heading = document.createElement("h3");
+      heading.className = "topic-group-heading";
+      heading.textContent = topic;
+      groupSection.appendChild(heading);
+      
+      const tableWrap = document.createElement("div");
+      tableWrap.className = "problem-table-wrap";
+      
+      const table = document.createElement("div");
+      table.className = "problem-table";
+      tableWrap.appendChild(table);
+      
+      groupProblems.forEach((problem) => {
+        const row = createProblemRowElement(problem);
+        table.appendChild(row);
+      });
+      
+      groupSection.appendChild(tableWrap);
+      elements.remindersContainer.appendChild(groupSection);
+    });
+    
+  } else {
+    elements.problemRows.innerHTML = "";
+    elements.emptyState.classList.toggle("is-hidden", visibleProblems.length > 0);
+    elements.emptyState.querySelector("h3").textContent = problemSearchQuery ? "No matching problems found" : "No problems here yet";
+    elements.emptyState.querySelector("p").textContent = problemSearchQuery
+      ? "Try a different question number or problem name."
+      : "Add a problem and tag it with this topic to make it appear here.";
+      
+    const sortedProblems = [...visibleProblems].sort((a, b) => {
+      let comp = 0;
+      if (sortColumn === "number") {
+        comp = naturalSort(a.number, b.number);
+      } else {
+        comp = String(a.name).localeCompare(String(b.name), undefined, { sensitivity: "base" });
+      }
+      return sortDirection === "asc" ? comp : -comp;
+    });
+    
+    sortedProblems.forEach((problem) => {
+      const entry = createProblemRowElement(problem);
+      elements.problemRows.appendChild(entry);
+    });
+  }
+  
   // Apply active classes to table headers
   elements.sortNumberBtn.className = `sortable-header${sortColumn === "number" ? " is-active sort-" + sortDirection : ""}`;
   elements.sortNameBtn.className = `sortable-header${sortColumn === "name" ? " is-active sort-" + sortDirection : ""}`;
-
-  sortedProblems.forEach((problem) => {
-      const entry = document.createElement("article");
-      entry.className = "problem-entry";
-
-      const platform = getPlatform(problem.link);
-      const detailsId = `details-${problem.id}`;
-      entry.innerHTML = `
-        <div class="problem-row" role="row">
-          <div role="cell" class="solved-cell">
-            <input class="solved-check" type="checkbox" aria-label="Mark ${escapeAttribute(problem.name)} solved" ${problem.solved ? "checked" : ""} />
-          </div>
-          <div role="cell">${escapeHtml(problem.number)}</div>
-          <div role="cell">
-            <a class="problem-link" href="${escapeAttribute(problem.link)}" target="_blank" rel="noreferrer">
-              <span class="platform-icon ${platform.className}" aria-hidden="true">${platform.icon}</span>
-              <span>${escapeHtml(problem.name)}</span>
-            </a>
-          </div>
-          <div role="cell" class="tips-cell">
-            <button class="description-toggle" type="button" aria-label="Show tips for ${escapeAttribute(problem.name)}" aria-expanded="false" aria-controls="${detailsId}">
-              <span>+</span><strong>Tips</strong>
-            </button>
-          </div>
-          <div role="cell" class="reminder-cell">
-            <span class="reminder-dot ${getReminderClass(problem)}" title="${escapeAttribute(getReminderLabel(problem))}" aria-label="${escapeAttribute(getReminderLabel(problem))}"></span>
-          </div>
-          <div role="cell" class="edit-cell">
-            <button class="edit-row-button" type="button" aria-label="Edit ${escapeAttribute(problem.name)}" title="Edit problem">
-              <span aria-hidden="true">Edit</span>
-            </button>
-          </div>
-        </div>
-        <div class="description-details is-hidden" id="${detailsId}"></div>
-      `;
-
-      const details = entry.querySelector(".description-details");
-      details.innerHTML = problem.tags
-        .filter((tag) => state.topics.includes(tag))
-        .map((tag) => {
-          const text = problem.descriptions[tag] || "No tip added yet.";
-          return `
-            <section class="tip-block">
-              <h4>${escapeHtml(tag)}</h4>
-              <p>${escapeHtml(text)}</p>
-            </section>
-          `;
-        })
-        .join("");
-
-      entry.querySelector(".description-toggle").addEventListener("click", (event) => {
-        const button = event.currentTarget;
-        const expanded = button.getAttribute("aria-expanded") === "true";
-        button.setAttribute("aria-expanded", String(!expanded));
-        button.querySelector("span").textContent = expanded ? "+" : "-";
-        details.classList.toggle("is-hidden", expanded);
-      });
-      entry.querySelector(".solved-check").addEventListener("change", (event) => {
-        problem.solved = event.target.checked;
-        persistAndRender();
-      });
-      entry.querySelector(".edit-row-button").addEventListener("click", () => openProblemModal(problem));
-      elements.problemRows.append(entry);
-    });
 }
 
 function openProblemModal(problem = null) {
@@ -583,7 +721,7 @@ function openProblemModal(problem = null) {
   elements.problemReminder.value = problem?.reminderDays || "";
   elements.deleteProblemBtn.classList.toggle("is-hidden", !problem);
 
-  const defaultTopic = state.selectedTopic === SYSTEM_TOPIC_ALL ? state.topics[0] : state.selectedTopic;
+  const defaultTopic = (state.selectedTopic === SYSTEM_TOPIC_ALL || state.selectedTopic === SYSTEM_TOPIC_REMINDERS) ? state.topics[0] : state.selectedTopic;
   const selectedTags = problem?.tags?.filter((tag) => state.topics.includes(tag)) || [defaultTopic].filter(Boolean);
   elements.tagSearchInput.value = "";
   renderTagOptions(selectedTags);
@@ -667,6 +805,7 @@ function collectCurrentDescriptions() {
 
 function getVisibleProblems() {
   const base = getBaseVisibleProblems();
+  if (state.selectedTopic === SYSTEM_TOPIC_REMINDERS) return base;
   if (!problemSearchQuery) return base;
   const query = problemSearchQuery.toLowerCase();
   return base.filter((problem) => {
@@ -679,13 +818,21 @@ function getBaseVisibleProblems() {
   if (state.selectedTopic === SYSTEM_TOPIC_ALL) {
     return state.problems;
   }
+  if (state.selectedTopic === SYSTEM_TOPIC_REMINDERS) {
+    return state.problems.filter((problem) => {
+      return getDynamicReminderCategory(problem) === state.activeReminderFilter;
+    });
+  }
   return state.problems.filter((problem) => problem.tags.includes(state.selectedTopic));
 }
 
 function cleanState() {
   if (!state.topics.length) state.topics = ["Array"];
-  if (!state.selectedTopic || (!state.topics.includes(state.selectedTopic) && state.selectedTopic !== SYSTEM_TOPIC_ALL)) {
+  if (!state.selectedTopic || (!state.topics.includes(state.selectedTopic) && state.selectedTopic !== SYSTEM_TOPIC_ALL && state.selectedTopic !== SYSTEM_TOPIC_REMINDERS)) {
     state.selectedTopic = SYSTEM_TOPIC_ALL;
+  }
+  if (!state.activeReminderFilter) {
+    state.activeReminderFilter = "3";
   }
   state.problems = state.problems.map((problem) => ({
     ...problem,
@@ -798,21 +945,76 @@ function isReminderDue(problem) {
   return elapsed >= Number.parseInt(problem.reminderDays, 10);
 }
 
+function getDynamicReminderCategory(problem) {
+  if (!problem.reminderDays || !problem.reminderSetAt) return "none";
+  const elapsed = getDaysElapsed(problem.reminderSetAt);
+  const totalDays = Number.parseInt(problem.reminderDays, 10);
+  
+  // Overdue check
+  if (!problem.solved && elapsed > totalDays) {
+    return "3"; // Red category
+  }
+  
+  const daysRemaining = totalDays - elapsed;
+  
+  if (totalDays === 15) {
+    if (daysRemaining > 7) {
+      return "15"; // Blue
+    } else if (daysRemaining >= 3) {
+      return "7"; // Yellow
+    } else {
+      return "3"; // Red
+    }
+  } else if (totalDays === 7) {
+    if (daysRemaining >= 3) {
+      return "7"; // Yellow
+    } else {
+      return "3"; // Red
+    }
+  } else if (totalDays === 3) {
+    return "3"; // Red
+  }
+  
+  return "none";
+}
+
 function getReminderClass(problem) {
-  if (!problem.reminderDays) return "none";
+  const category = getDynamicReminderCategory(problem);
+  if (category === "none") return "none";
   const due = isReminderDue(problem);
-  return `day-${problem.reminderDays}${due ? " due" : ""}`;
+  return `day-${category}${due ? " due" : ""}`;
 }
 
 function getReminderLabel(problem) {
-  if (!problem.reminderDays) return "No reminder";
+  if (!problem.reminderDays || !problem.reminderSetAt) return "No reminder";
   const elapsed = getDaysElapsed(problem.reminderSetAt);
-  const days = Number.parseInt(problem.reminderDays, 10);
-  if (elapsed >= days) {
-    return `Review OVERDUE by ${elapsed - days} days (set ${days} days ago on ${problem.reminderSetAt})`;
-  } else {
-    return `Review due in ${days - elapsed} days (set on ${problem.reminderSetAt})`;
+  const totalDays = Number.parseInt(problem.reminderDays, 10);
+  const dynamicCategory = getDynamicReminderCategory(problem);
+  const daysRemaining = totalDays - elapsed;
+
+  if (!problem.solved && elapsed > totalDays) {
+    return `OVERDUE by ${elapsed - totalDays} days (set ${totalDays} days ago on ${problem.reminderSetAt})`;
   }
+  
+  if (daysRemaining <= 0) {
+    return `Review due today! (set ${totalDays} days ago on ${problem.reminderSetAt})`;
+  }
+  
+  return `Review due in ${daysRemaining} days (set on ${problem.reminderSetAt}, category: ${dynamicCategory} days)`;
+}
+
+function getAssignedTopic(problem) {
+  const activeTags = problem.tags.filter(tag => state.topics.includes(tag));
+  if (activeTags.length === 0) return "Uncategorized";
+  if (activeTags.length === 1) return activeTags[0];
+  
+  let hash = 0;
+  const str = problem.id || "";
+  for (let i = 0; i < str.length; i++) {
+    hash = str.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  const index = Math.abs(hash) % activeTags.length;
+  return activeTags[index];
 }
 
 function getPlatform(link) {

@@ -1098,3 +1098,144 @@ legend {
     overflow-x: auto;
   }
 }
+
+/* Reminders Button in Sidebar */
+.reminders-section-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 1px solid var(--danger);
+  border-radius: 8px;
+  padding: 12px;
+  color: var(--danger);
+  background: rgba(255, 101, 122, 0.04);
+  text-align: left;
+  font-weight: 600;
+  transition: border-color 160ms ease, color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+  margin-top: 40px;
+  margin-bottom: 14px;
+}
+
+.reminders-section-btn:hover {
+  background: rgba(255, 101, 122, 0.08);
+  border-color: var(--danger);
+  box-shadow: 0 0 12px rgba(255, 101, 122, 0.15);
+}
+
+.reminders-section-btn.is-active {
+  color: var(--text);
+  background: linear-gradient(135deg, var(--danger), rgba(255, 101, 122, 0.6));
+  border-color: var(--danger);
+  box-shadow: 0 0 18px rgba(255, 101, 122, 0.35);
+}
+
+.reminders-icon {
+  flex-shrink: 0;
+  stroke: currentColor;
+}
+
+/* Reminders Filter Summary in Right Panel */
+.reminders-filter-summary {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 185px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 24px;
+  margin: 22px 0 0;
+  background: rgba(13, 23, 20, 0.82);
+}
+
+.reminder-filter-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.reminder-filter-info .eyebrow {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.filter-hint {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.reminder-filter-options {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 48px;
+  margin-top: 10px;
+}
+
+.reminder-filter-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 10px 20px;
+  border-radius: 12px;
+  color: var(--muted);
+  transition: all 160ms ease;
+  cursor: pointer;
+}
+
+.reminder-filter-btn:hover {
+  background: rgba(36, 168, 255, 0.06);
+  border-color: rgba(36, 168, 255, 0.2);
+  transform: translateY(-2px);
+}
+
+.reminder-filter-btn.is-active {
+  background: rgba(36, 168, 255, 0.12);
+  border-color: var(--blue);
+  color: var(--text);
+  box-shadow: 0 4px 12px rgba(36, 168, 255, 0.08);
+}
+
+.filter-label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Topic Wise Reminders Groups */
+.topic-group-section {
+  margin-top: 28px;
+  margin-bottom: 28px;
+}
+
+.topic-group-heading {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--green);
+  margin: 0 0 12px;
+  letter-spacing: -0.01em;
+}
+
+/* Overdue Badge */
+.overdue-tag {
+  color: #ffd84a;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 4px;
+}
+
+.name-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+
