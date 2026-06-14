@@ -1,0 +1,223 @@
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DSA Prep Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell" id="appShell">
+      <aside class="topic-panel" aria-label="Topics">
+        <div class="topics-top">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">DSA Prep</p>
+              <h1>Topics</h1>
+            </div>
+            <button class="icon-button" id="addTopicBtn" type="button" aria-label="Add topic" title="Add topic">
+              +
+            </button>
+          </div>
+
+          <form class="topic-form is-hidden" id="topicForm">
+            <input id="topicInput" type="text" placeholder="New topic" autocomplete="off" maxlength="36" />
+            <button type="submit">Add</button>
+            <button class="topic-cancel" id="cancelTopicBtn" type="button">Cancel</button>
+          </form>
+
+          <nav class="topic-list" id="topicList"></nav>
+        </div>
+
+        <section class="topic-chart-panel" aria-label="Solved by topic">
+          <div>
+            <p class="eyebrow">Solved Map</p>
+            <h2>Topic Split</h2>
+          </div>
+          <div class="pie-chart" id="topicPieChart" aria-label="Solved questions by topic">
+            <span id="pieTotal">0</span>
+          </div>
+          <div class="chart-tooltip is-hidden" id="chartTooltip"></div>
+          <div class="chart-legend" id="chartLegend"></div>
+        </section>
+      </aside>
+
+      <div class="panel-resizer" id="panelResizer" role="separator" aria-label="Resize topics panel" aria-orientation="vertical"></div>
+
+      <main class="problem-panel">
+        <header class="content-header">
+          <div>
+            <p class="eyebrow">Selected topic</p>
+            <h2 id="selectedTopicTitle">All Problems</h2>
+          </div>
+          <div class="header-actions">
+            <button class="ghost-button" id="renameTopicBtn" type="button">Rename</button>
+            <button class="danger-button" id="deleteTopicBtn" type="button">Delete</button>
+            <button class="primary-button" id="addProblemBtn" type="button">Add Problem</button>
+          </div>
+        </header>
+
+        <section class="progress-summary" aria-label="Solved progress">
+          <div class="progress-info">
+            <p class="eyebrow">Progress</p>
+            <div class="progress-counts">
+              <span><strong id="solvedCount">0</strong> solved</span>
+              <span class="counts-dot">•</span>
+              <span><strong id="unsolvedCount">0</strong> unsolved</span>
+            </div>
+          </div>
+          <div class="progress-track-row">
+            <div class="horizontal-meter" aria-hidden="true">
+              <span id="progressFill"></span>
+            </div>
+            <h3 id="progressPercent">0%</h3>
+          </div>
+        </section>
+
+        <section class="stats-strip" id="statsStrip" aria-label="Topic statistics">
+          <div id="statTopics">
+            <span id="topicCount">0</span>
+            <p>topics</p>
+          </div>
+          <div id="statMulti">
+            <span id="multiTagCount">0</span>
+            <p>multi-topic</p>
+          </div>
+          <div id="statProblems">
+            <span id="problemCount">0</span>
+            <p>visible problems</p>
+          </div>
+        </section>
+
+        <section class="table-tools" aria-label="Problem search">
+          <label>
+            Search by
+            <select id="searchMode">
+              <option value="name">Problem name</option>
+              <option value="number">Question number</option>
+            </select>
+          </label>
+          <label>
+            Query
+            <input id="problemSearchInput" type="search" placeholder="Search problems" autocomplete="off" />
+          </label>
+        </section>
+
+        <div class="problem-table-wrap">
+          <div class="problem-table" role="table">
+            <div role="rowgroup" class="table-head">
+              <div role="columnheader">Solved</div>
+              <div role="columnheader" class="sortable-header" id="sortNumberBtn" role="button" tabindex="0" aria-label="Sort by number">
+                <span>#</span>
+                <svg class="sort-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <path class="arrow-up" d="M18 11l-6-6-6 6"></path>
+                  <path class="arrow-down" d="M18 13l-6 6-6 6"></path>
+                </svg>
+              </div>
+              <div role="columnheader" class="sortable-header" id="sortNameBtn" role="button" tabindex="0" aria-label="Sort by problem name">
+                <span>Problem</span>
+                <svg class="sort-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <path class="arrow-up" d="M18 11l-6-6-6 6"></path>
+                  <path class="arrow-down" d="M18 13l-6 6-6 6"></path>
+                </svg>
+              </div>
+              <div role="columnheader">Tips</div>
+              <div role="columnheader">Remind</div>
+              <div role="columnheader" class="actions-head">Edit</div>
+            </div>
+            <div id="problemRows"></div>
+          </div>
+          <div class="empty-state is-hidden" id="emptyState">
+            <div class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="56" height="56" stroke="currentColor" stroke-width="1.25" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+              </svg>
+            </div>
+            <h3>No problems here yet</h3>
+            <p>Add a problem and tag it with this topic to make it appear here.</p>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <div class="modal-backdrop" id="problemModal" aria-hidden="true">
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-header">
+          <h2 id="modalTitle">Add Problem</h2>
+          <button class="icon-button subtle" id="closeModalBtn" type="button" aria-label="Close" title="Close">x</button>
+        </div>
+        <form id="problemForm" class="problem-form">
+          <input id="problemId" type="hidden" />
+          <label>
+            Question number
+            <input id="questionNumber" type="text" required placeholder="1" maxlength="12" />
+          </label>
+          <label>
+            Problem name
+            <input id="problemName" type="text" required placeholder="Two Sum" maxlength="80" />
+          </label>
+          <label>
+            Link
+            <input id="problemLink" type="url" required placeholder="https://leetcode.com/problems/two-sum/" />
+          </label>
+
+          <div class="form-grid">
+            <label class="check-label">
+              <input id="problemSolved" type="checkbox" />
+              <span>Solved</span>
+            </label>
+            <label>
+              Reminder
+              <select id="problemReminder">
+                <option value="">No reminder</option>
+                <option value="3">Every 3 days</option>
+                <option value="7">Every 7 days</option>
+                <option value="15">Every 15 days</option>
+              </select>
+            </label>
+          </div>
+
+          <fieldset>
+            <legend>Tags</legend>
+            <p class="field-note">Choose up to 2 topics. Search existing topics or add a missing one.</p>
+            <div class="tag-search">
+              <input id="tagSearchInput" type="search" placeholder="Search tags" autocomplete="off" />
+              <button class="ghost-button" id="tagSearchBtn" type="button">Search</button>
+            </div>
+            <div class="tag-options" id="tagOptions"></div>
+            <button class="add-tag-button is-hidden" id="addTagFromSearchBtn" type="button"></button>
+          </fieldset>
+
+          <div class="description-editor" id="descriptionEditor"></div>
+
+          <div class="modal-actions">
+            <button class="ghost-button" id="deleteProblemBtn" type="button">Delete</button>
+            <button class="primary-button" type="submit">Save Problem</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="dialogModal" aria-hidden="true">
+      <section class="modal dialog-card" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow" id="dialogTone">Action</p>
+            <h2 id="dialogTitle">Confirm</h2>
+          </div>
+          <button class="icon-button subtle" id="dialogCloseBtn" type="button" aria-label="Close" title="Close">x</button>
+        </div>
+        <p class="dialog-message" id="dialogMessage"></p>
+        <input class="dialog-input is-hidden" id="dialogInput" type="text" />
+        <div class="modal-actions dialog-actions">
+          <button class="ghost-button" id="dialogCancelBtn" type="button">Cancel</button>
+          <button class="primary-button" id="dialogConfirmBtn" type="button">Confirm</button>
+        </div>
+      </section>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
