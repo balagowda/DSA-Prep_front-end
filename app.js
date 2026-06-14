@@ -73,6 +73,9 @@ const elements = {
   selectedTopicTitle: document.querySelector("#selectedTopicTitle"),
   renameTopicBtn: document.querySelector("#renameTopicBtn"),
   deleteTopicBtn: document.querySelector("#deleteTopicBtn"),
+  topicSettingsContainer: document.querySelector("#topicSettingsContainer"),
+  topicSettingsBtn: document.querySelector("#topicSettingsBtn"),
+  topicSettingsDropdown: document.querySelector("#topicSettingsDropdown"),
   addProblemBtn: document.querySelector("#addProblemBtn"),
   topicCount: document.querySelector("#topicCount"),
   problemCount: document.querySelector("#problemCount"),
@@ -222,6 +225,19 @@ elements.deleteTopicBtn.addEventListener("click", async () => {
   }));
   state.selectedTopic = state.topics[0];
   persistAndRender();
+});
+
+if (elements.topicSettingsBtn) {
+  elements.topicSettingsBtn.addEventListener("click", (event) => {
+    event.stopPropagation();
+    elements.topicSettingsDropdown.classList.toggle("is-hidden");
+  });
+}
+
+document.addEventListener("click", () => {
+  if (elements.topicSettingsDropdown) {
+    elements.topicSettingsDropdown.classList.add("is-hidden");
+  }
 });
 
 elements.addProblemBtn.addEventListener("click", () => openProblemModal());
@@ -438,6 +454,13 @@ function renderStats() {
   const isSystemTopic = state.selectedTopic === SYSTEM_TOPIC_ALL;
   const isReminders = state.selectedTopic === SYSTEM_TOPIC_REMINDERS;
   
+  if (elements.topicSettingsContainer) {
+    elements.topicSettingsContainer.classList.toggle("is-hidden", isSystemTopic || isReminders);
+  }
+  if (elements.topicSettingsDropdown) {
+    elements.topicSettingsDropdown.classList.add("is-hidden");
+  }
+
   elements.renameTopicBtn.classList.toggle("is-hidden", isSystemTopic || isReminders);
   elements.deleteTopicBtn.classList.toggle("is-hidden", isSystemTopic || isReminders);
   elements.addProblemBtn.classList.toggle("is-hidden", isReminders);
