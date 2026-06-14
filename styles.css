@@ -63,6 +63,12 @@ button {
   min-height: 0;
   overflow: auto;
   padding-right: 2px;
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+
+.topics-top::-webkit-scrollbar {
+  display: none; /* Chrome, Safari and Opera */
 }
 
 .panel-resizer {
@@ -315,6 +321,12 @@ h2 {
   gap: 8px;
   max-height: 110px;
   overflow: auto;
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+
+.chart-legend::-webkit-scrollbar {
+  display: none; /* Chrome, Safari and Opera */
 }
 
 .legend-item {
