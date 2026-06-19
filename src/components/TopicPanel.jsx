@@ -6,7 +6,8 @@ export default function TopicPanel({
   selectedTopic, 
   onSelectTopic, 
   problems, 
-  onAddTopic 
+  onAddTopic,
+  theme
 }) {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [topicInput, setTopicInput] = useState('');
@@ -25,9 +26,16 @@ export default function TopicPanel({
   const filteredTopics = topics.filter((topic) => topic.toLowerCase().includes(sidebarSearch.toLowerCase()));
 
   // Pie chart computations
+  const isLight = theme === 'light';
   const solvedByTopic = topics.map((topic, index) => {
     const count = problems.filter((p) => p.solved && p.tags.includes(topic)).length;
-    const color = `hsla(151, 82%, ${34 + (index % 5) * 8}%, ${0.88 - (index % 4) * 0.08})`;
+    // Beautiful, distinct, and high-contrast color palette for light mode slices
+    const hue = isLight 
+      ? [145, 195, 215, 265, 32, 345, 170][index % 7] 
+      : 151;
+    const color = isLight 
+      ? `hsla(${hue}, 72%, 46%, 0.95)` 
+      : `hsla(151, 82%, ${34 + (index % 5) * 8}%, ${0.88 - (index % 4) * 0.08})`;
     return { topic, count, color };
   });
 
@@ -37,7 +45,9 @@ export default function TopicPanel({
   let gradient = '';
   const chartSegments = [];
   if (!totalSectors) {
-    gradient = "rgba(32, 230, 134, 0.18) 0deg 360deg";
+    gradient = isLight 
+      ? "rgba(10, 171, 96, 0.18) 0deg 360deg" 
+      : "rgba(32, 230, 134, 0.18) 0deg 360deg";
   } else {
     let cursor = 0;
     gradient = solvedByTopic

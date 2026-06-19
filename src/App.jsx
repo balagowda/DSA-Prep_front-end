@@ -8,7 +8,8 @@ import {
   normalizeTopic, 
   todayString, 
   getDynamicReminderCategory,
-  naturalSort
+  naturalSort,
+  getDateAfterDays
 } from './utils/dsaUtils';
 
 export default function App() {
@@ -25,6 +26,25 @@ export default function App() {
   const [isProblemModalOpen, setIsProblemModalOpen] = useState(false);
   const [editingProblem, setEditingProblem] = useState(null);
   const [dialog, setDialog] = useState(null); // Custom promise-based dialog state
+
+  // Theme state
+  const [theme, setTheme] = useState(() => {
+    return localStorage.getItem("dsa-prep-theme") || "dark";
+  });
+
+  // Handle theme changes
+  useEffect(() => {
+    localStorage.setItem("dsa-prep-theme", theme);
+    if (theme === "light") {
+      document.documentElement.classList.add("light-theme");
+    } else {
+      document.documentElement.classList.remove("light-theme");
+    }
+  }, [theme]);
+
+  const handleToggleTheme = () => {
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  };
 
   // Sidebar width resizer state
   const appShellRef = useRef(null);
@@ -88,13 +108,19 @@ export default function App() {
       initialSelected = "All Problems";
     }
 
-    const cleanedProblems = initialProblems.map((problem) => ({
-      ...problem,
-      tags: (problem.tags || []).filter((tag) => initialTopics.includes(tag)).slice(0, 2),
-      solved: Boolean(problem.solved),
-      reminderDays: ["3", "7", "15"].includes(String(problem.reminderDays)) ? String(problem.reminderDays) : "",
-      reminderSetAt: problem.reminderDays ? problem.reminderSetAt || todayString() : ""
-    }));
+    const cleanedProblems = initialProblems.map((problem) => {
+      const rDays = ["3", "7", "15"].includes(String(problem.reminderDays)) ? String(problem.reminderDays) : "";
+      const rSetAt = rDays ? problem.reminderSetAt || todayString() : "";
+      const rDueDate = rDays ? problem.reminderDueDate || getDateAfterDays(rSetAt, Number.parseInt(rDays, 10)) : "";
+      return {
+        ...problem,
+        tags: (problem.tags || []).filter((tag) => initialTopics.includes(tag)).slice(0, 2),
+        solved: Boolean(problem.solved),
+        reminderDays: rDays,
+        reminderSetAt: rSetAt,
+        reminderDueDate: rDueDate
+      };
+    });
 
     setTopics(initialTopics);
     setProblems(cleanedProblems);
@@ -319,6 +345,7 @@ export default function App() {
         onSelectTopic={setSelectedTopic}
         problems={problems}
         onAddTopic={handleAddTopic}
+        theme={theme}
       />
 
       <div 
@@ -351,6 +378,8 @@ export default function App() {
         sortDirection={sortDirection}
         onSort={handleSort}
         multiTopicCount={multiTopicCount}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
       />
 
       {/* Modal Dialog */}

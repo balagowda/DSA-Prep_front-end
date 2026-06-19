@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { todayString } from '../utils/dsaUtils';
+import { todayString, getDateAfterDays } from '../utils/dsaUtils';
 
 export default function ProblemModal({ 
   isOpen, 
@@ -116,6 +116,9 @@ export default function ProblemModal({
       }
     }
 
+    const rSetAt = reminderDays ? (problem?.reminderDays === reminderDays ? problem.reminderSetAt : todayString()) : '';
+    const rDueDate = reminderDays ? (problem?.reminderDays === reminderDays ? problem.reminderDueDate || getDateAfterDays(problem.reminderSetAt, Number.parseInt(reminderDays, 10)) : getDateAfterDays(todayString(), Number.parseInt(reminderDays, 10))) : '';
+
     const savedData = {
       id: problem ? problem.id : undefined,
       number: number.trim(),
@@ -123,7 +126,8 @@ export default function ProblemModal({
       link: link.trim(),
       solved,
       reminderDays,
-      reminderSetAt: reminderDays ? (problem?.reminderDays === reminderDays ? problem.reminderSetAt : todayString()) : '',
+      reminderSetAt: rSetAt,
+      reminderDueDate: rDueDate,
       tags: selectedTags,
       descriptions: Object.fromEntries(
         selectedTags.map((tag) => [tag, descriptions[tag] || ''])
@@ -199,9 +203,9 @@ export default function ProblemModal({
                 onChange={(e) => setReminderDays(e.target.value)}
               >
                 <option value="">No reminder</option>
-                <option value="3">Every 3 days</option>
-                <option value="7">Every 7 days</option>
-                <option value="15">Every 15 days</option>
+                <option value="3">Remind in 3 days</option>
+                <option value="7">Remind in 7 days</option>
+                <option value="15">Remind in 15 days</option>
               </select>
             </label>
           </div>

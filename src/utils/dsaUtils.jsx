@@ -37,22 +37,43 @@ export function getDaysElapsed(dateStr) {
   return Math.round(diffTime / (1000 * 60 * 60 * 24));
 }
 
+export function getDateAfterDays(dateStr, days) {
+  if (!dateStr) return "";
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  date.setDate(date.getDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+export function getDaysRemaining(problem) {
+  const dueDate = problem.reminderDueDate || (problem.reminderDays && problem.reminderSetAt ? getDateAfterDays(problem.reminderSetAt, Number.parseInt(problem.reminderDays, 10)) : "");
+  if (!dueDate) return 0;
+  const [y1, m1, d1] = todayString().split("-").map(Number);
+  const [y2, m2, d2] = dueDate.split("-").map(Number);
+  const date1 = new Date(y1, m1 - 1, d1);
+  const date2 = new Date(y2, m2 - 1, d2);
+  const diffTime = date2 - date1;
+  return Math.round(diffTime / (1000 * 60 * 60 * 24));
+}
+
 export function isReminderDue(problem) {
-  if (!problem.reminderDays || !problem.reminderSetAt) return false;
-  const elapsed = getDaysElapsed(problem.reminderSetAt);
-  return elapsed >= Number.parseInt(problem.reminderDays, 10);
+  const dueDate = problem.reminderDueDate || (problem.reminderDays && problem.reminderSetAt ? getDateAfterDays(problem.reminderSetAt, Number.parseInt(problem.reminderDays, 10)) : "");
+  if (!dueDate) return false;
+  return todayString() >= dueDate;
 }
 
 export function getDynamicReminderCategory(problem) {
   if (!problem.reminderDays || !problem.reminderSetAt) return "none";
-  const elapsed = getDaysElapsed(problem.reminderSetAt);
-  const totalDays = Number.parseInt(problem.reminderDays, 10);
   
-  if (!problem.solved && elapsed > totalDays) {
-    return "3"; // Red category for overdue
+  const dueDate = problem.reminderDueDate || getDateAfterDays(problem.reminderSetAt, Number.parseInt(problem.reminderDays, 10));
+  const isDue = todayString() >= dueDate;
+  
+  if (!problem.solved && isDue) {
+    return "3"; // Red category for overdue/due
   }
   
-  const daysRemaining = totalDays - elapsed;
+  const daysRemaining = getDaysRemaining(problem);
+  const totalDays = Number.parseInt(problem.reminderDays, 10);
   
   if (totalDays === 15) {
     if (daysRemaining > 7) {
@@ -84,21 +105,21 @@ export function getReminderClass(problem) {
 
 export function getReminderLabel(problem) {
   if (!problem.reminderDays || !problem.reminderSetAt) return "No reminder";
-  const elapsed = getDaysElapsed(problem.reminderSetAt);
-  const totalDays = Number.parseInt(problem.reminderDays, 10);
-  const dynamicCategory = getDynamicReminderCategory(problem);
-  const daysRemaining = totalDays - elapsed;
+  const dueDate = problem.reminderDueDate || getDateAfterDays(problem.reminderSetAt, Number.parseInt(problem.reminderDays, 10));
+  const daysRemaining = getDaysRemaining(problem);
 
-  if (!problem.solved && elapsed > totalDays) {
-    return `OVERDUE by ${elapsed - totalDays} days (set ${totalDays} days ago on ${problem.reminderSetAt})`;
+  if (!problem.solved && todayString() > dueDate) {
+    const overdueDays = getDaysElapsed(dueDate);
+    return `OVERDUE by ${overdueDays} days (due on ${dueDate}, set on ${problem.reminderSetAt})`;
   }
   
   if (daysRemaining <= 0) {
-    return `Review due today! (set ${totalDays} days ago on ${problem.reminderSetAt})`;
+    return `Review due today! (due on ${dueDate}, set on ${problem.reminderSetAt})`;
   }
   
-  return `Review due in ${daysRemaining} days (set on ${problem.reminderSetAt}, category: ${dynamicCategory} days)`;
+  return `Review due on ${dueDate} (in ${daysRemaining} days, set on ${problem.reminderSetAt})`;
 }
+
 
 export function getAssignedTopic(problem, topics) {
   const activeTags = problem.tags.filter(tag => topics.includes(tag));

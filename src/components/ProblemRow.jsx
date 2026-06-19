@@ -3,7 +3,8 @@ import {
   getPlatform, 
   getReminderClass, 
   getReminderLabel, 
-  getDaysElapsed 
+  getDateAfterDays,
+  todayString
 } from '../utils/dsaUtils';
 
 export default function ProblemRow({ 
@@ -15,9 +16,8 @@ export default function ProblemRow({
   const [isExpanded, setIsExpanded] = useState(false);
 
   const platform = getPlatform(problem.link);
-  const elapsed = getDaysElapsed(problem.reminderSetAt);
-  const totalDays = Number.parseInt(problem.reminderDays, 10);
-  const isOverdue = !problem.solved && problem.reminderDays && (elapsed > totalDays);
+  const dueDate = problem.reminderDueDate || (problem.reminderDays && problem.reminderSetAt ? getDateAfterDays(problem.reminderSetAt, Number.parseInt(problem.reminderDays, 10)) : "");
+  const isOverdue = !problem.solved && dueDate && (todayString() > dueDate);
 
   const activeTags = problem.tags.filter((tag) => topics.includes(tag));
 
