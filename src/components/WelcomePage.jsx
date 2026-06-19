@@ -3,47 +3,99 @@ import AppFooter from './AppFooter';
 
 const CODING_TIPS = [
   {
-    title: "1. Draw Diagrams and Trace Pointers",
-    desc: "Before writing a single line of code, map out the data structures (lists, trees, graphs) on paper or a whiteboard. Draw pointers and simulate how they shift at each iteration step."
+    num: '01',
+    title: 'Draw & Trace Pointers',
+    desc: 'Map structures on paper before coding. Draw pointer shifts at each iteration to catch bugs early.',
   },
   {
-    title: "2. Address Core Edge Cases First",
-    desc: "Check constraints and think: what if the array is empty? What if it has only 1 element? Are there duplicate numbers? What if values are negative? Code defensively for these boundaries."
+    num: '02',
+    title: 'Address Edge Cases First',
+    desc: 'Empty arrays, single elements, duplicates, negatives — think boundary conditions before any logic.',
   },
   {
-    title: "3. Perform Time & Space Complexity Audits",
-    desc: "Mentally run through the big-O efficiency of your planned logic. Ask: Can we trade space for time (e.g. utilizing HashMaps / HashSets to speed up search from O(N^2) to O(N))?"
+    num: '03',
+    title: 'Audit Time & Space',
+    desc: 'Can you trade space for time? HashMaps cut O(N²) to O(N). Always calculate big-O before writing.',
   },
   {
-    title: "4. Modularise Your Helper Logics",
-    desc: "Keep code clean by isolating independent tasks (like tree depth traversal, bounds check, list reversals) into helper methods. This aids bug isolation and readability."
-  }
+    num: '04',
+    title: 'Modularise Helper Logic',
+    desc: 'Isolate traversals, reversals, and bounds checks into helpers. Cleaner code, faster bug isolation.',
+  },
 ];
 
 const PLATFORM_INSPIRATIONS = [
   {
-    platform: "LeetCode",
-    quote: "A playground for your technical mindset.",
-    detail: "Hones fast pattern recognition. Mastering patterns like Sliding Window, Fast/Slow Pointers, and DFS allows you to tackle unfamiliar questions with confidence."
+    platform: 'LeetCode',
+    quote: 'A playground for your technical mindset.',
+    detail: 'Mastering Sliding Window, Fast/Slow Pointers, and DFS patterns lets you tackle unknown problems with confidence.',
   },
   {
-    platform: "Codeforces",
-    quote: "Competitive coding builds raw algorithmic speed.",
-    detail: "Forces you to design high-performance programs under strict time limits, perfecting mathematical insights and optimization tricks."
+    platform: 'Codeforces',
+    quote: 'Competitive coding builds raw algorithmic speed.',
+    detail: 'Strict time limits force you to perfect mathematical insights, bitwise tricks, and greedy optimizations.',
   },
   {
-    platform: "GeeksforGeeks",
-    quote: "Deep technical foundations build solid systems.",
-    detail: "Provides the underlying architectural concepts. Understanding precisely how memory allocation or hash collision resolution behaves makes you a better software engineer."
-  }
+    platform: 'GeeksforGeeks',
+    quote: 'Deep foundations build solid systems.',
+    detail: 'Understanding memory allocation, hash collision resolution, and tree balancing makes you a better engineer.',
+  },
 ];
 
-export default function WelcomePage({ 
-  theme, 
-  onToggleTheme, 
-  onNavigate 
-}) {
-  // Load user name from localStorage
+/* ── SVG Track constants ── */
+// ViewBox: 0 0 76 620 for both halves
+// 4 tip slots → each 155px, centers at 77.5≈78 | 232.5≈233 | 387.5≈388 | 542.5≈543
+// 3 insight slots → each ~207px, centers at 103 | 310 | 517
+
+const WAVY_NODES = [
+  { x: 60, y: 78 },   // peak right — slot 1 center
+  { x: 16, y: 233 },  // valley left — slot 2 center
+  { x: 60, y: 388 },  // peak right — slot 3 center
+  { x: 16, y: 543 },  // valley left — slot 4 center
+];
+
+const STRAIGHT_NODES = [103, 310, 517];
+
+// Rails are ±4px from center-line. Cubic bezier through the 4 node x-coords.
+const WAVY_LEFT_RAIL =
+  'M 34,0 C 34,35 56,48 56,78 C 56,115 12,195 12,233 C 12,273 56,350 56,388 C 56,428 12,505 12,543 C 12,578 34,605 34,620';
+const WAVY_RIGHT_RAIL =
+  'M 42,0 C 42,35 64,48 64,78 C 64,115 20,195 20,233 C 20,273 64,350 64,388 C 64,428 20,505 20,543 C 20,578 42,605 42,620';
+
+// Sleeper y positions for the straight track (skip node y-values ±10)
+const SLEEPER_YS = [20,50,80,135,165,195,225,260,285,340,370,400,430,460,490,548,578,608];
+
+function ThemeToggle({ theme, onToggleTheme }) {
+  return (
+    <button
+      className="theme-toggle-btn"
+      type="button"
+      aria-label="Toggle theme"
+      title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+      onClick={onToggleTheme}
+    >
+      {theme === 'dark' ? (
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="theme-icon">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="theme-icon">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      )}
+    </button>
+  );
+}
+
+export default function WelcomePage({ theme, onToggleTheme, onNavigate }) {
   const user = JSON.parse(localStorage.getItem('dsa-prep-user')) || { name: 'Coder' };
 
   const handleLogout = () => {
@@ -53,69 +105,35 @@ export default function WelcomePage({
 
   return (
     <div className="welcome-container">
-      {/* Welcome Header */}
+      {/* ── Header ── */}
       <header className="welcome-header">
         <div className="welcome-user-info">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="var(--green)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="user-avatar-icon">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--green)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
             <circle cx="12" cy="7" r="4"></circle>
           </svg>
-          <span className="user-welcome-text">Welcome, <strong style={{ color: 'var(--green-2)' }}>{user.name}</strong>!</span>
+          <span className="user-welcome-text">
+            Welcome, <strong style={{ color: 'var(--green)' }}>{user.name}</strong>!
+          </span>
         </div>
-
         <div className="welcome-header-actions">
-          {/* Theme Toggle */}
-          <button 
-            className="theme-toggle-btn" 
-            type="button" 
-            aria-label="Toggle theme" 
-            title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            onClick={onToggleTheme}
-          >
-            {theme === 'dark' ? (
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="theme-icon">
-                <circle cx="12" cy="12" r="5"></circle>
-                <line x1="12" y1="1" x2="12" y2="3"></line>
-                <line x1="12" y1="21" x2="12" y2="23"></line>
-                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-                <line x1="1" y1="12" x2="3" y2="12"></line>
-                <line x1="21" y1="12" x2="23" y2="12"></line>
-                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-              </svg>
-            ) : (
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="theme-icon">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-              </svg>
-            )}
-          </button>
-
-          <button 
-            type="button" 
-            className="ghost-button logout-btn"
-            onClick={handleLogout}
-          >
+          <ThemeToggle theme={theme} onToggleTheme={onToggleTheme} />
+          <button type="button" className="ghost-button logout-btn" onClick={handleLogout}>
             Sign Out
           </button>
         </div>
       </header>
 
-      {/* Hero Welcome Message */}
+      {/* ── Hero ── */}
       <section className="welcome-hero">
         <p className="eyebrow">Ready to master algorithmic thinking?</p>
         <h1 className="welcome-title">Your Algorithmic Launchpad</h1>
         <p className="welcome-subtitle">
-          Consistency is the difference between coding and engineering. Explore professional tips, platform insights, and track your practice efficiently.
+          Consistency separates coding from engineering. Explore professional tips, platform insights,
+          and track your practice with precision.
         </p>
-        
-        {/* Glow Action Button */}
         <div className="solve-now-wrapper">
-          <button 
-            type="button" 
-            className="primary-button solve-now-btn"
-            onClick={() => onNavigate('tracker')}
-          >
+          <button type="button" className="primary-button solve-now-btn" onClick={() => onNavigate('tracker')}>
             <span>Solve Now</span>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="btn-arrow">
               <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -125,39 +143,156 @@ export default function WelcomePage({
         </div>
       </section>
 
-      {/* Grid: Coding Tips & platform inspirations */}
-      <main className="welcome-sections-grid">
-        {/* Tips section */}
-        <section className="tips-list-section">
-          <h2>Pro Coding Tips</h2>
-          <div className="tips-cards-container">
-            {CODING_TIPS.map((tip, idx) => (
-              <div key={idx} className="tip-card">
-                <h4>{tip.title}</h4>
-                <p>{tip.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
+      {/* ── Railway Track Layout ── */}
+      <main className="welcome-track-layout">
 
-        {/* Platform inspirations section */}
-        <section className="inspirations-section">
-          <h2>Platform Insights</h2>
-          <div className="inspirations-container">
-            {PLATFORM_INSPIRATIONS.map((item, idx) => (
-              <div key={idx} className="inspiration-card">
-                <div className="inspiration-header">
-                  <span className="inspiration-platform-badge">{item.platform}</span>
-                </div>
-                <blockquote className="inspiration-quote">{item.quote}</blockquote>
-                <p className="inspiration-detail">{item.detail}</p>
-              </div>
-            ))}
+        {/* ════ LEFT HALF — Wavy track + Pro Coding Tips ════ */}
+        <div className="track-half-wrapper">
+          <div className="track-section-header">
+            <span className="track-badge track-badge-green">Tips</span>
+            <h2 className="track-section-title">Pro Coding Tips</h2>
           </div>
-        </section>
+
+          <div className="wavy-track-half">
+            {/* Wavy Railway SVG */}
+            <svg
+              viewBox="0 0 76 620"
+              width="76"
+              height="620"
+              fill="none"
+              className="track-svg-strip"
+              aria-hidden="true"
+            >
+              {/* Glow blur behind rails */}
+              <path d={WAVY_LEFT_RAIL}  stroke="var(--green)" strokeWidth="5" opacity="0.08" />
+              <path d={WAVY_RIGHT_RAIL} stroke="var(--green)" strokeWidth="5" opacity="0.08" />
+              {/* Rail lines */}
+              <path d={WAVY_LEFT_RAIL}  stroke="var(--green)" strokeWidth="1.5" opacity="0.5" />
+              <path d={WAVY_RIGHT_RAIL} stroke="var(--green)" strokeWidth="1.5" opacity="0.5" />
+
+              {/* Nodes */}
+              {WAVY_NODES.map((node, i) => (
+                <g key={i}>
+                  {/* Dashed connector to card edge */}
+                  <line
+                    x1={node.x} y1={node.y} x2={76} y2={node.y}
+                    stroke="var(--green)" strokeWidth="1"
+                    strokeDasharray="3 2" opacity="0.35"
+                  />
+                  {/* Outer ambient halo — static */}
+                  <circle
+                    cx={node.x} cy={node.y} r="15"
+                    fill="var(--green)" opacity="0.07"
+                  />
+                  {/* Mid ring */}
+                  <circle
+                    cx={node.x} cy={node.y} r="9"
+                    fill="none" stroke="var(--green)" strokeWidth="1.5" opacity="0.35"
+                  />
+                  {/* Solid core */}
+                  <circle cx={node.x} cy={node.y} r="5" fill="var(--green)" opacity="0.92" />
+                  {/* Specular shine */}
+                  <circle cx={node.x - 1.5} cy={node.y - 1.5} r="1.8" fill="white" opacity="0.75" />
+                </g>
+              ))}
+            </svg>
+
+            {/* Tip Cards column — 4 equal slots matching node y-positions */}
+            <div className="track-cards-column">
+              {CODING_TIPS.map((tip, i) => (
+                <div key={i} className="track-card-slot">
+                  <div className="track-tip-card">
+                    <span className="tip-num">{tip.num}</span>
+                    <h4>{tip.title}</h4>
+                    <p>{tip.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* ════ RIGHT HALF — Straight track + Platform Insights ════ */}
+        <div className="track-half-wrapper">
+          <div className="track-section-header">
+            <span className="track-badge track-badge-blue">Insights</span>
+            <h2 className="track-section-title">Platform Insights</h2>
+          </div>
+
+          <div className="straight-track-half">
+            {/* Straight Railway SVG */}
+            <svg
+              viewBox="0 0 76 620"
+              width="76"
+              height="620"
+              fill="none"
+              className="track-svg-strip"
+              aria-hidden="true"
+            >
+              {/* Glow behind rails */}
+              <line x1="34" y1="0" x2="34" y2="620" stroke="var(--blue)" strokeWidth="5" opacity="0.08" />
+              <line x1="42" y1="0" x2="42" y2="620" stroke="var(--blue)" strokeWidth="5" opacity="0.08" />
+              {/* Rail lines */}
+              <line x1="34" y1="0" x2="34" y2="620" stroke="var(--blue)" strokeWidth="1.5" opacity="0.5" />
+              <line x1="42" y1="0" x2="42" y2="620" stroke="var(--blue)" strokeWidth="1.5" opacity="0.5" />
+
+              {/* Railway sleepers / ties */}
+              {SLEEPER_YS.map((y) => (
+                <line
+                  key={y}
+                  x1="26" y1={y} x2="50" y2={y}
+                  stroke="var(--blue)" strokeWidth="2"
+                  opacity="0.2" strokeLinecap="round"
+                />
+              ))}
+
+              {/* Nodes */}
+              {STRAIGHT_NODES.map((y, i) => (
+                <g key={i}>
+                  {/* Dashed connector to card edge */}
+                  <line
+                    x1="42" y1={y} x2="76" y2={y}
+                    stroke="var(--blue)" strokeWidth="1"
+                    strokeDasharray="3 2" opacity="0.4"
+                  />
+                  {/* Outer ambient halo — static */}
+                  <circle
+                    cx="38" cy={y} r="16"
+                    fill="var(--blue)" opacity="0.07"
+                  />
+                  {/* Mid ring */}
+                  <circle
+                    cx="38" cy={y} r="10"
+                    fill="none" stroke="var(--blue)" strokeWidth="1.5" opacity="0.4"
+                  />
+                  {/* Core dot */}
+                  <circle
+                    cx="38" cy={y} r="5.5"
+                    fill="var(--blue)" opacity="0.92"
+                  />
+                  {/* Specular shine */}
+                  <circle cx="36.5" cy={y - 1.5} r="1.8" fill="white" opacity="0.75" />
+                </g>
+              ))}
+            </svg>
+
+            {/* Insight Cards column — 3 equal slots matching node y-positions */}
+            <div className="track-cards-column insight-col">
+              {PLATFORM_INSPIRATIONS.map((item, i) => (
+                <div key={i} className="track-card-slot">
+                  <div className="track-insight-card">
+                    <span className="insight-platform-tag">{item.platform}</span>
+                    <blockquote className="insight-quote-track">"{item.quote}"</blockquote>
+                    <p className="insight-detail-track">{item.detail}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
       </main>
 
-      {/* Footer (Welcome Dashboard displays footer) */}
       <AppFooter />
     </div>
   );

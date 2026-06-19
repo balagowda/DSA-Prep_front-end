@@ -2067,9 +2067,8 @@ legend {
   align-items: center;
   justify-content: space-between;
   padding: 18px 48px;
-  border-bottom: 1px solid var(--line);
-  background: var(--sidebar-bg);
-  backdrop-filter: blur(16px);
+  /* No border — blend with page */
+  background: transparent;
   position: sticky;
   top: 0;
   z-index: 100;
@@ -2098,9 +2097,10 @@ legend {
 
 .welcome-hero {
   text-align: center;
-  padding: 64px 48px 48px;
-  background: linear-gradient(180deg, rgba(32, 230, 134, 0.05) 0%, transparent 100%);
-  border-bottom: 1px solid var(--line);
+  padding: 64px 48px 56px;
+  /* Seamless gradient that bleeds into the track section below */
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(32, 230, 134, 0.06) 0%, transparent 70%);
+  /* No border */
 }
 
 .welcome-title {
@@ -2226,10 +2226,10 @@ legend {
    APP FOOTER
 ═══════════════════════════════════════════════════════════ */
 .app-footer {
-  border-top: 1px solid var(--line);
-  padding: 24px 48px;
-  background: var(--panel-bg-translucent);
-  backdrop-filter: blur(8px);
+  /* Ultra-thin 0.5px separator that barely shows */
+  border-top: 0.5px solid rgba(128, 128, 128, 0.18);
+  padding: 20px 48px;
+  background: transparent;
 }
 
 .footer-content {
@@ -2281,6 +2281,225 @@ legend {
   .app-footer { padding: 20px 24px; }
   .quotes-ticker-strip { padding: 10px 24px; }
   .welcome-hero { padding: 40px 24px 36px; }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   WELCOME PAGE — RAILWAY TRACK LAYOUT
+═══════════════════════════════════════════════════════════ */
+
+.welcome-track-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  padding: 48px;
+  flex: 1;
+  align-items: start;
+}
+
+/* ── Half wrapper (title + track) ── */
+.track-half-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.track-section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.track-badge {
+  font-size: 0.67rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 3px 10px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.track-badge-green {
+  background: rgba(32, 230, 134, 0.1);
+  border: 1px solid rgba(32, 230, 134, 0.28);
+  color: var(--green);
+}
+
+.track-badge-blue {
+  background: rgba(36, 168, 255, 0.1);
+  border: 1px solid rgba(36, 168, 255, 0.28);
+  color: var(--blue);
+}
+
+.track-section-title {
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: var(--text-strong);
+  margin: 0;
+}
+
+/* ── Track containers ── */
+.wavy-track-half,
+.straight-track-half {
+  display: flex;
+  flex-direction: row;
+  height: 620px;
+  /* overflow visible so hover glow doesn't clip */
+  overflow: visible;
+}
+
+.track-svg-strip {
+  flex-shrink: 0;
+  /* Prevent SVG from capturing pointer events */
+  pointer-events: none;
+}
+
+/* ── Cards column ── */
+.track-cards-column {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Each slot fills equal height (155px for 4 tips, 207px for 3 insights) */
+.track-card-slot {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: 6px 0 6px 14px;
+}
+
+/* ── Tip card ── */
+.track-tip-card {
+  width: 100%;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-bg-translucent);
+  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+  cursor: default;
+}
+
+.track-tip-card:hover {
+  border-color: var(--green);
+  /* No translateX — stays in place, only glow */
+  box-shadow: 0 0 0 1px var(--green), 0 4px 24px rgba(32, 230, 134, 0.12);
+}
+
+.tip-num {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: var(--green);
+  opacity: 0.65;
+  margin-bottom: 4px;
+}
+
+.track-tip-card h4 {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--text-strong);
+  margin: 0 0 5px;
+}
+
+.track-tip-card p {
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.55;
+  margin: 0;
+}
+
+/* ── Insight card ── */
+.track-insight-card {
+  width: 100%;
+  padding: 15px 17px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-bg-translucent);
+  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+  cursor: default;
+}
+
+.track-insight-card:hover {
+  border-color: var(--blue);
+  /* No translateX — stays in place, only glow */
+  box-shadow: 0 0 0 1px var(--blue), 0 4px 24px rgba(36, 168, 255, 0.13);
+}
+
+.insight-platform-tag {
+  display: inline-block;
+  font-size: 0.67rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--blue);
+  background: rgba(36, 168, 255, 0.09);
+  border: 1px solid rgba(36, 168, 255, 0.22);
+  border-radius: 5px;
+  padding: 2px 9px;
+  margin-bottom: 8px;
+}
+
+.insight-quote-track {
+  font-size: 0.88rem;
+  font-weight: 700;
+  font-style: italic;
+  color: var(--text-strong);
+  margin: 0 0 7px;
+  padding: 0;
+  border: none;
+  line-height: 1.45;
+}
+
+.insight-detail-track {
+  font-size: 0.77rem;
+  color: var(--muted);
+  line-height: 1.58;
+  margin: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SVG NODE STYLES — static, no moving balls
+═══════════════════════════════════════════════════════════ */
+
+/* Outer halos are static — just a soft ambient glow ring, no animation */
+.wn-halo, .sn-halo {
+  /* static, no animation — just the base opacity from the SVG attribute */
+}
+
+/* Core dots are static */
+.sn-core, .sn-ring {
+  /* static */
+}
+
+/* ── Responsive ── */
+@media (max-width: 900px) {
+  .welcome-track-layout {
+    grid-template-columns: 1fr;
+    padding: 28px 20px;
+    gap: 48px;
+  }
+
+  .wavy-track-half,
+  .straight-track-half {
+    height: auto;
+  }
+
+  /* On mobile, hide the SVG strip and just show the cards */
+  .track-svg-strip {
+    display: none;
+  }
+
+  .track-card-slot {
+    padding: 6px 0;
+    min-height: 120px;
+  }
+
+  .track-cards-column {
+    gap: 8px;
+  }
 }
 
 
