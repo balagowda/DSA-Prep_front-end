@@ -3,6 +3,10 @@ import TopicPanel from './components/TopicPanel';
 import ProblemPanel from './components/ProblemPanel';
 import ProblemModal from './components/ProblemModal';
 import DialogModal from './components/DialogModal';
+import LandingPage from './components/LandingPage';
+import AuthPages from './components/AuthPages';
+import WelcomePage from './components/WelcomePage';
+import AppFooter from './components/AppFooter';
 import { 
   generateUUID, 
   normalizeTopic, 
@@ -21,6 +25,12 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [sortColumn, setSortColumn] = useState("number");
   const [sortDirection, setSortDirection] = useState("asc");
+
+  // Page routing state
+  const [currentPage, setCurrentPage] = useState(() => {
+    const storedUser = localStorage.getItem('dsa-prep-user');
+    return storedUser ? 'welcome' : 'landing';
+  });
 
   // Modal states
   const [isProblemModalOpen, setIsProblemModalOpen] = useState(false);
@@ -337,6 +347,57 @@ export default function App() {
   const visibleProblems = getVisibleProblems();
   const multiTopicCount = problems.filter((problem) => (problem.tags || []).length > 1).length;
 
+  // ──────────────────────────────────────────────────────────
+  // Non-tracker pages (Landing, Auth, Welcome)
+  // ──────────────────────────────────────────────────────────
+  if (currentPage === 'landing') {
+    return (
+      <>
+        <LandingPage
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          onNavigate={setCurrentPage}
+        />
+        <AppFooter />
+      </>
+    );
+  }
+
+  if (currentPage === 'login') {
+    return (
+      <AuthPages
+        initialMode="login"
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        onNavigate={setCurrentPage}
+      />
+    );
+  }
+
+  if (currentPage === 'signup') {
+    return (
+      <AuthPages
+        initialMode="signup"
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        onNavigate={setCurrentPage}
+      />
+    );
+  }
+
+  if (currentPage === 'welcome') {
+    return (
+      <WelcomePage
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        onNavigate={setCurrentPage}
+      />
+    );
+  }
+
+  // ──────────────────────────────────────────────────────────
+  // Main DSA Tracker Workspace (currentPage === 'tracker')
+  // ──────────────────────────────────────────────────────────
   return (
     <div className="app-shell" id="appShell" ref={appShellRef}>
       <TopicPanel 
@@ -380,6 +441,7 @@ export default function App() {
         multiTopicCount={multiTopicCount}
         theme={theme}
         onToggleTheme={handleToggleTheme}
+        onGoHome={() => setCurrentPage('welcome')}
       />
 
       {/* Modal Dialog */}
