@@ -1,0 +1,378 @@
+import React, { useState, useEffect, useRef } from 'react';
+import TopicPanel from './components/TopicPanel';
+import ProblemPanel from './components/ProblemPanel';
+import ProblemModal from './components/ProblemModal';
+import DialogModal from './components/DialogModal';
+import { 
+  generateUUID, 
+  normalizeTopic, 
+  todayString, 
+  getDynamicReminderCategory,
+  naturalSort
+} from './utils/dsaUtils';
+
+export default function App() {
+  const [topics, setTopics] = useState([]);
+  const [problems, setProblems] = useState([]);
+  const [selectedTopic, setSelectedTopic] = useState("All Problems");
+  const [activeReminderFilter, setActiveReminderFilter] = useState("3");
+  const [searchMode, setSearchMode] = useState("name");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortColumn, setSortColumn] = useState("number");
+  const [sortDirection, setSortDirection] = useState("asc");
+
+  // Modal states
+  const [isProblemModalOpen, setIsProblemModalOpen] = useState(false);
+  const [editingProblem, setEditingProblem] = useState(null);
+  const [dialog, setDialog] = useState(null); // Custom promise-based dialog state
+
+  // Sidebar width resizer state
+  const appShellRef = useRef(null);
+  const [sidebarWidth, setSidebarWidth] = useState(() => {
+    const stored = parseInt(localStorage.getItem('dsa-prep-sidebar-width'), 10);
+    return isFinite(stored) ? stored : 300;
+  });
+
+  // Load and Clean State from LocalStorage
+  useEffect(() => {
+    const STORAGE_KEY = "dsa-prep-tracker-v1";
+    let stored = null;
+    try {
+      stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    } catch (e) {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+
+    let initialTopics = ["Array", "Sliding Window", "Backtracking"];
+    let initialProblems = [
+      {
+        id: generateUUID(),
+        number: "1",
+        name: "Two Sum",
+        link: "https://leetcode.com/problems/two-sum/",
+        tags: ["Array"],
+        descriptions: {
+          Array: "Use a hash map to remember complements while scanning once."
+        },
+        solved: false,
+        reminderDays: ""
+      },
+      {
+        id: generateUUID(),
+        number: "2",
+        name: "Longest Substring Without Repeating Characters",
+        link: "https://leetcode.com/problems/longest-substring-without-repeating-characters/",
+        tags: ["Sliding Window", "Array"],
+        descriptions: {
+          "Sliding Window": "Move left pointer past the previous matching character.",
+          Array: "Track last seen indexes in an array/map for O(n)."
+        },
+        solved: true,
+        reminderDays: "7",
+        reminderSetAt: todayString()
+      }
+    ];
+    let initialSelected = "All Problems";
+    let initialReminderFilter = "3";
+
+    if (stored && Array.isArray(stored.topics) && Array.isArray(stored.problems)) {
+      initialTopics = stored.topics;
+      initialProblems = stored.problems;
+      initialSelected = stored.selectedTopic || "All Problems";
+      initialReminderFilter = stored.activeReminderFilter || "3";
+    }
+
+    // Clean topics and selected topic state
+    if (!initialTopics.length) initialTopics = ["Array"];
+    if (!initialTopics.includes(initialSelected) && initialSelected !== "All Problems" && initialSelected !== "Reminders") {
+      initialSelected = "All Problems";
+    }
+
+    const cleanedProblems = initialProblems.map((problem) => ({
+      ...problem,
+      tags: (problem.tags || []).filter((tag) => initialTopics.includes(tag)).slice(0, 2),
+      solved: Boolean(problem.solved),
+      reminderDays: ["3", "7", "15"].includes(String(problem.reminderDays)) ? String(problem.reminderDays) : "",
+      reminderSetAt: problem.reminderDays ? problem.reminderSetAt || todayString() : ""
+    }));
+
+    setTopics(initialTopics);
+    setProblems(cleanedProblems);
+    setSelectedTopic(initialSelected);
+    setActiveReminderFilter(initialReminderFilter);
+  }, []);
+
+  // Persist State to LocalStorage on change
+  useEffect(() => {
+    if (topics.length > 0) {
+      const STORAGE_KEY = "dsa-prep-tracker-v1";
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        topics,
+        problems,
+        selectedTopic,
+        activeReminderFilter
+      }));
+    }
+  }, [topics, problems, selectedTopic, activeReminderFilter]);
+
+  // Adjust sidebar width property on shell element
+  useEffect(() => {
+    const shell = appShellRef.current;
+    if (shell) {
+      shell.style.setProperty('--sidebar-width', `${sidebarWidth}px`);
+    }
+  }, [sidebarWidth]);
+
+  // Resizer Pointer Events
+  const handleResizerPointerDown = (e) => {
+    if (window.matchMedia("(max-width: 880px)").matches) return;
+    e.preventDefault();
+    document.body.classList.add("is-resizing");
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handleResizerPointerMove = (e) => {
+    if (!document.body.classList.contains("is-resizing")) return;
+    const width = Math.min(Math.max(e.clientX, 300), 560);
+    setSidebarWidth(width);
+  };
+
+  const handleResizerPointerUp = (e) => {
+    if (!document.body.classList.contains("is-resizing")) return;
+    document.body.classList.remove("is-resizing");
+    e.currentTarget.releasePointerCapture(e.pointerId);
+    localStorage.setItem('dsa-prep-sidebar-width', sidebarWidth);
+  };
+
+  // Promise-based Dialog Trigger
+  const showDialog = (options) => {
+    return new Promise((resolve) => {
+      setDialog({
+        ...options,
+        resolve: (value) => {
+          setDialog(null);
+          resolve(value);
+        }
+      });
+    });
+  };
+
+  // Topic Handlers
+  const handleAddTopic = (newTopic) => {
+    setTopics([...topics, newTopic]);
+    setSelectedTopic(newTopic);
+  };
+
+  const handleRenameTopic = async () => {
+    const current = selectedTopic;
+    const next = normalizeTopic(
+      await showDialog({
+        title: "Rename Topic",
+        message: `Update "${current}" everywhere it is used.`,
+        confirmText: "Save",
+        inputValue: current,
+        tone: "Edit"
+      })
+    );
+    if (!next || next === current || topics.includes(next) || next.toLowerCase() === "all problems") return;
+
+    setTopics(topics.map((t) => (t === current ? next : t)));
+    setProblems(problems.map((problem) => {
+      if (!problem.tags.includes(current)) return problem;
+      const descriptionsCopy = { ...problem.descriptions };
+      descriptionsCopy[next] = descriptionsCopy[current] || "";
+      delete descriptionsCopy[current];
+      return {
+        ...problem,
+        tags: problem.tags.map((tag) => (tag === current ? next : tag)),
+        descriptions: descriptionsCopy
+      };
+    }));
+    setSelectedTopic(next);
+  };
+
+  const handleDeleteTopic = async () => {
+    const topic = selectedTopic;
+    if (topics.length <= 1) {
+      await showDialog({
+        title: "Topic Required",
+        message: "Keep at least one topic in the tracker.",
+        confirmText: "Got it",
+        cancelText: "",
+        tone: "Notice"
+      });
+      return;
+    }
+    const confirmed = await showDialog({
+      title: "Delete Topic",
+      message: `Delete "${topic}"? Problems tagged only with this topic will be kept but hidden until retagged.`,
+      confirmText: "Delete",
+      danger: true,
+      tone: "Delete"
+    });
+    if (!confirmed) return;
+
+    const nextTopics = topics.filter((t) => t !== topic);
+    setTopics(nextTopics);
+    setProblems(problems.map((problem) => ({
+      ...problem,
+      tags: problem.tags.filter((tag) => tag !== topic)
+    })));
+    setSelectedTopic(nextTopics[0]);
+  };
+
+  // Problem Handlers
+  const handleToggleSolved = (id, isSolved) => {
+    setProblems(problems.map((problem) => {
+      if (problem.id !== id) return problem;
+      return {
+        ...problem,
+        solved: isSolved
+      };
+    }));
+  };
+
+  const handleEditProblem = (problem) => {
+    setEditingProblem(problem);
+    setIsProblemModalOpen(true);
+  };
+
+  const handleAddProblemClick = () => {
+    setEditingProblem(null);
+    setIsProblemModalOpen(true);
+  };
+
+  const handleSaveProblem = (savedProblem) => {
+    if (savedProblem.id) {
+      // Edit
+      setProblems(problems.map((p) => p.id === savedProblem.id ? savedProblem : p));
+    } else {
+      // Create
+      const newProblem = {
+        ...savedProblem,
+        id: generateUUID()
+      };
+      setProblems([...problems, newProblem]);
+    }
+  };
+
+  // Sorting Handler
+  const handleSort = (column) => {
+    if (sortColumn === column) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortColumn(column);
+      setSortDirection('asc');
+    }
+  };
+
+  const handleDeleteProblem = (id) => {
+    setProblems(problems.filter((p) => p.id !== id));
+  };
+
+  // Compute base visible problems list
+  const getBaseVisibleProblems = () => {
+    if (selectedTopic === "All Problems") {
+      return problems;
+    }
+    if (selectedTopic === "Reminders") {
+      return problems.filter((problem) => {
+        return getDynamicReminderCategory(problem) === activeReminderFilter;
+      });
+    }
+    return problems.filter((problem) => problem.tags.includes(selectedTopic));
+  };
+
+  // Filter and sort visible problems list
+  const getVisibleProblems = () => {
+    const base = getBaseVisibleProblems();
+    if (selectedTopic === "Reminders") return base; // Reminders handles grouping and sorting internally
+    
+    let filtered = base;
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      filtered = base.filter((problem) => {
+        const value = searchMode === "number" ? problem.number : problem.name;
+        return String(value).toLowerCase().includes(query);
+      });
+    }
+
+    return [...filtered].sort((a, b) => {
+      let comp = 0;
+      if (sortColumn === "number") {
+        comp = naturalSort(a.number, b.number);
+      } else {
+        comp = String(a.name).localeCompare(String(b.name), undefined, { sensitivity: "base" });
+      }
+      return sortDirection === "asc" ? comp : -comp;
+    });
+  };
+
+  const visibleProblems = getVisibleProblems();
+  const multiTopicCount = problems.filter((problem) => (problem.tags || []).length > 1).length;
+
+  return (
+    <div className="app-shell" id="appShell" ref={appShellRef}>
+      <TopicPanel 
+        topics={topics}
+        selectedTopic={selectedTopic}
+        onSelectTopic={setSelectedTopic}
+        problems={problems}
+        onAddTopic={handleAddTopic}
+      />
+
+      <div 
+        className="panel-resizer" 
+        role="separator" 
+        aria-label="Resize topics panel" 
+        aria-orientation="vertical"
+        onPointerDown={handleResizerPointerDown}
+        onPointerMove={handleResizerPointerMove}
+        onPointerUp={handleResizerPointerUp}
+      />
+
+      <ProblemPanel 
+        selectedTopic={selectedTopic}
+        topics={topics}
+        problems={problems}
+        visibleProblems={visibleProblems}
+        onRenameTopic={handleRenameTopic}
+        onDeleteTopic={handleDeleteTopic}
+        onAddProblem={handleAddProblemClick}
+        onToggleSolved={handleToggleSolved}
+        onEdit={handleEditProblem}
+        activeReminderFilter={activeReminderFilter}
+        onSelectReminderFilter={setActiveReminderFilter}
+        searchMode={searchMode}
+        onSearchModeChange={setSearchMode}
+        searchQuery={searchQuery}
+        onSearchQueryChange={setSearchQuery}
+        sortColumn={sortColumn}
+        sortDirection={sortDirection}
+        onSort={handleSort}
+        multiTopicCount={multiTopicCount}
+      />
+
+      {/* Modal Dialog */}
+      <ProblemModal 
+        isOpen={isProblemModalOpen}
+        onClose={() => setIsProblemModalOpen(false)}
+        problem={editingProblem}
+        topics={topics}
+        onSave={handleSaveProblem}
+        onDelete={handleDeleteProblem}
+        onAddTopic={(tag) => setTopics([...topics, tag])}
+        showDialog={showDialog}
+      />
+
+      {/* Custom Promise Alert/Confirm Dialog */}
+      {dialog && (
+        <DialogModal 
+          options={dialog}
+          onClose={() => dialog.resolve(null)}
+          onConfirm={(val) => dialog.resolve(val)}
+        />
+      )}
+    </div>
+  );
+}
