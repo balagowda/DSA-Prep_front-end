@@ -1306,3 +1306,105 @@ legend {
   color: var(--danger);
 }
 
+/* Sidebar Topics Search */
+.sidebar-search-container {
+  position: relative;
+  margin: 14px 0 18px;
+  padding: 0 4px;
+}
+
+.sidebar-search-input {
+  width: 100%;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px 10px 34px;
+  color: var(--text);
+  font-size: 0.9rem;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.sidebar-search-input:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 10px rgba(36, 168, 255, 0.15);
+}
+
+.sidebar-search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.topic-item.is-best-match {
+  border-color: rgba(36, 168, 255, 0.45);
+  box-shadow: 0 0 12px rgba(36, 168, 255, 0.15);
+  background: rgba(36, 168, 255, 0.04);
+}
+
+.sidebar-search-empty {
+  padding: 16px 8px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-style: italic;
+  grid-column: 1 / -1;
+}
+
+/* All Problems Button in Sidebar */
+.all-problems-btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 1px solid var(--green);
+  border-radius: 8px;
+  padding: 12px;
+  color: var(--text);
+  background: rgba(32, 230, 134, 0.04);
+  text-align: left;
+  font-weight: 500;
+  transition: border-color 160ms ease, color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+
+.all-problems-btn:hover {
+  background: rgba(32, 230, 134, 0.08);
+  border-color: var(--green);
+  box-shadow: 0 0 12px rgba(32, 230, 134, 0.15);
+}
+
+.all-problems-btn.is-active {
+  border-color: rgba(32, 230, 134, 0.4);
+  color: var(--text);
+  background: linear-gradient(135deg, rgba(32, 230, 134, 0.14), rgba(36, 168, 255, 0.08));
+  box-shadow: none;
+}
+
+.all-problems-btn-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.all-problems-icon {
+  flex-shrink: 0;
+  stroke: currentColor;
+}
+
+.all-problems-count {
+  color: var(--green);
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: color 160ms ease;
+}
+
+.all-problems-btn.is-active .all-problems-count {
+  color: var(--green);
+}
+
+
+
