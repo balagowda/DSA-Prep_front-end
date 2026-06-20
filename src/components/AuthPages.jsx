@@ -8,6 +8,10 @@ export default function AuthPages({
 }) {
   const [mode, setMode] = useState(initialMode); // 'login' or 'signup'
   const [email, setEmail] = useState('');
+
+  React.useEffect(() => {
+    setMode(initialMode);
+  }, [initialMode]);
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [error, setError] = useState('');
@@ -208,7 +212,9 @@ export default function AuthPages({
               type="button" 
               className="toggle-auth-mode-btn"
               onClick={() => {
-                setMode(mode === 'login' ? 'signup' : 'login');
+                const nextMode = mode === 'login' ? 'signup' : 'login';
+                setMode(nextMode);
+                onNavigate(nextMode);
                 setError('');
                 setEmail('');
                 setPassword('');

@@ -215,8 +215,10 @@ export default function TopicPanel({
         <div className="chart-legend">
           {solvedByTopic.map((item) => (
             <div key={item.topic} className="legend-item">
-              <span className="legend-dot" style={{ backgroundColor: item.color }} />
-              <span className="legend-name">{item.topic}</span>
+              <div className="legend-left">
+                <span className="legend-dot" style={{ backgroundColor: item.color }} />
+                <span className="legend-name">{item.topic}</span>
+              </div>
               <span className="legend-count">{item.count}</span>
             </div>
           ))}

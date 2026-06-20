@@ -143,6 +143,97 @@ export default function WelcomePage({ theme, onToggleTheme, onNavigate }) {
         </div>
       </section>
 
+      {/* ── Your Notes Section ── */}
+      <section className="welcome-notes-section">
+        <div className="section-header-centered">
+          <p className="eyebrow">Organize your learnings</p>
+          <h2 className="notes-section-title">Your Notes</h2>
+          <p className="notes-section-subtitle">
+            Review your custom reminders, templates, and coding journals. Click a deck to browse and manage notes.
+          </p>
+        </div>
+
+        <div className="notes-decks-grid">
+          {/* Note Deck 1 */}
+          <div className="note-deck" onClick={() => onNavigate('notes')} role="button" tabIndex={0}>
+            <div className="note-cards-container">
+              <div className="note-card back-left">
+                <div className="note-lines-placeholder">
+                  <div className="note-line"></div>
+                  <div className="note-line"></div>
+                  <div className="note-line"></div>
+                </div>
+              </div>
+              <div className="note-card back-right">
+                <div className="note-lines-placeholder">
+                  <div className="note-line"></div>
+                  <div className="note-line"></div>
+                  <div className="note-line"></div>
+                </div>
+              </div>
+              <div className="note-card front">
+                <div className="note-card-badge tag-dp">DP</div>
+                <h4>Dynamic Programming</h4>
+                <p>Recurrence relations, memoization tables, and decision trees.</p>
+                <span className="note-click-action">Open Notes ➜</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Note Deck 2 */}
+          <div className="note-deck" onClick={() => onNavigate('notes')} role="button" tabIndex={0}>
+            <div className="note-cards-container">
+              <div className="note-card back-left">
+                <div className="note-lines-placeholder">
+                  <div className="note-line"></div>
+                  <div className="note-line"></div>
+                  <div className="note-line"></div>
+                </div>
+              </div>
+              <div className="note-card back-right">
+                <div className="note-lines-placeholder">
+                  <div className="note-line"></div>
+                  <div className="note-line"></div>
+                  <div className="note-line"></div>
+                </div>
+              </div>
+              <div className="note-card front">
+                <div className="note-card-badge tag-graph">Graph</div>
+                <h4>Graph Algorithms</h4>
+                <p>BFS/DFS traversals, topological sort, and tree invariants.</p>
+                <span className="note-click-action">Open Notes ➜</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Note Deck 3 */}
+          <div className="note-deck" onClick={() => onNavigate('notes')} role="button" tabIndex={0}>
+            <div className="note-cards-container">
+              <div className="note-card back-left">
+                <div className="note-lines-placeholder">
+                  <div className="note-line"></div>
+                  <div className="note-line"></div>
+                  <div className="note-line"></div>
+                </div>
+              </div>
+              <div className="note-card back-right">
+                <div className="note-lines-placeholder">
+                  <div className="note-line"></div>
+                  <div className="note-line"></div>
+                  <div className="note-line"></div>
+                </div>
+              </div>
+              <div className="note-card front">
+                <div className="note-card-badge tag-ds">Basics</div>
+                <h4>Complexity & DS</h4>
+                <p>Time & space complexities, hash maps, and pointer cheat sheets.</p>
+                <span className="note-click-action">Open Notes ➜</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ── Railway Track Layout ── */}
       <main className="welcome-track-layout">
 

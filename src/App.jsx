@@ -6,6 +6,7 @@ import DialogModal from './components/DialogModal';
 import LandingPage from './components/LandingPage';
 import AuthPages from './components/AuthPages';
 import WelcomePage from './components/WelcomePage';
+import NotesPage from './components/NotesPage';
 import AppFooter from './components/AppFooter';
 import { 
   generateUUID, 
@@ -16,21 +17,199 @@ import {
   getDateAfterDays
 } from './utils/dsaUtils';
 
+const findTopicFromSlug = (slug, topicsList) => {
+  if (!slug) return "All Problems";
+  const cleanSlug = slug.toLowerCase().trim();
+  if (cleanSlug === "all-problems" || cleanSlug === "problems") return "All Problems";
+  if (cleanSlug === "reminders") return "Reminders";
+  
+  const match = topicsList.find(t => t.toLowerCase().replace(/\s+/g, '-') === cleanSlug);
+  if (match) return match;
+  
+  if (cleanSlug === "backtrack") {
+    const bt = topicsList.find(t => t.toLowerCase().includes("backtrack"));
+    if (bt) return bt;
+  }
+  
+  const partialMatch = topicsList.find(t => t.toLowerCase().replace(/\s+/g, '').includes(cleanSlug.replace(/-/g, '')));
+  if (partialMatch) return partialMatch;
+  
+  return null;
+};
+
+const parseUrlPath = (pathname, topicsList, hasUser) => {
+  const path = pathname.replace(/^\/+/g, '').replace(/\/+$/g, '');
+  
+  if (!hasUser) {
+    if (path === 'signin') return { page: 'login', topic: 'All Problems' };
+    if (path === 'signup') return { page: 'signup', topic: 'All Problems' };
+    return { page: 'landing', topic: 'All Problems' };
+  }
+  
+  if (path === 'signin' || path === 'signup' || !path || path === 'home') {
+    return { page: 'welcome', topic: 'All Problems' };
+  }
+  if (path === 'problems') {
+    return { page: 'tracker', topic: 'All Problems' };
+  }
+  if (path === 'notes') {
+    return { page: 'notes', topic: 'All Notes' };
+  }
+  if (path.startsWith('problem/')) {
+    const slug = path.substring('problem/'.length);
+    const topic = findTopicFromSlug(slug, topicsList);
+    if (topic) {
+      return { page: 'tracker', topic };
+    }
+    return { page: 'tracker', topic: 'All Problems' };
+  }
+  if (path.startsWith('notes/')) {
+    const slug = path.substring('notes/'.length);
+    const topic = findTopicFromSlug(slug, topicsList);
+    if (topic) {
+      return { page: 'notes', topic };
+    }
+    return { page: 'notes', topic: 'All Notes' };
+  }
+  
+  return { page: 'welcome', topic: 'All Problems' };
+};
+
+const getInitialTopics = () => {
+  const STORAGE_KEY = "dsa-prep-tracker-v1";
+  try {
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (stored && Array.isArray(stored.topics) && stored.topics.length > 0) {
+      return stored.topics;
+    }
+  } catch (e) {}
+  return ["Array", "Sliding Window", "Backtracking"];
+};
+
+const getInitialProblems = (topicsList) => {
+  const STORAGE_KEY = "dsa-prep-tracker-v1";
+  let storedProblems = null;
+  try {
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (stored && Array.isArray(stored.problems)) {
+      storedProblems = stored.problems;
+    }
+  } catch (e) {}
+
+  if (!storedProblems) {
+    storedProblems = [
+      {
+        id: generateUUID(),
+        number: "1",
+        name: "Two Sum",
+        link: "https://leetcode.com/problems/two-sum/",
+        tags: ["Array"],
+        descriptions: {
+          Array: "Use a hash map to remember complements while scanning once."
+        },
+        solved: false,
+        reminderDays: ""
+      },
+      {
+        id: generateUUID(),
+        number: "2",
+        name: "Longest Substring Without Repeating Characters",
+        link: "https://leetcode.com/problems/longest-substring-without-repeating-characters/",
+        tags: ["Sliding Window", "Array"],
+        descriptions: {
+          "Sliding Window": "Move left pointer past the previous matching character.",
+          Array: "Track last seen indexes in an array/map for O(n)."
+        },
+        solved: true,
+        reminderDays: "7",
+        reminderSetAt: todayString()
+      }
+    ];
+  }
+
+  return storedProblems.map((problem) => {
+    const rDays = ["3", "7", "15"].includes(String(problem.reminderDays)) ? String(problem.reminderDays) : "";
+    const rSetAt = rDays ? problem.reminderSetAt || todayString() : "";
+    const rDueDate = rDays ? problem.reminderDueDate || getDateAfterDays(rSetAt, Number.parseInt(rDays, 10)) : "";
+    return {
+      ...problem,
+      tags: (problem.tags || []).filter((tag) => topicsList.includes(tag)).slice(0, 2),
+      solved: Boolean(problem.solved),
+      reminderDays: rDays,
+      reminderSetAt: rSetAt,
+      reminderDueDate: rDueDate
+    };
+  });
+};
+
+const getInitialNotes = () => {
+  const STORAGE_KEY = "dsa-prep-notes-v1";
+  try {
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (stored && Array.isArray(stored)) {
+      return stored;
+    }
+  } catch (e) {}
+  
+  return [
+    {
+      id: "note-1",
+      topic: "Array",
+      title: "Two Pointer Approach",
+      description: "Initialize one pointer at the start and one at the end of a sorted array. Move them inward based on the target sum comparison to achieve O(N) time complexity instead of O(N²)."
+    },
+    {
+      id: "note-2",
+      topic: "Sliding Window",
+      title: "Dynamic Window Template",
+      description: "Keep expanding the window by moving the right boundary. When the constraint is violated, shrink from the left until the constraint holds. Record maximum or minimum lengths at each valid step."
+    },
+    {
+      id: "note-3",
+      topic: "Backtracking",
+      title: "State Decisions and Undo",
+      description: "When traversing tree decision paths, add current choice to state, recurse deeper, and then remove the choice (backtrack) to explore other candidate branches cleanly."
+    }
+  ];
+};
+
 export default function App() {
-  const [topics, setTopics] = useState([]);
-  const [problems, setProblems] = useState([]);
-  const [selectedTopic, setSelectedTopic] = useState("All Problems");
-  const [activeReminderFilter, setActiveReminderFilter] = useState("3");
+  const [topics, setTopics] = useState(getInitialTopics);
+  const [problems, setProblems] = useState(() => getInitialProblems(getInitialTopics()));
+  const [notes, setNotes] = useState(getInitialNotes);
+
+  // Persist Notes state to LocalStorage on change
+  useEffect(() => {
+    localStorage.setItem("dsa-prep-notes-v1", JSON.stringify(notes));
+  }, [notes]);
+  
+  const [currentPage, setCurrentPage] = useState(() => {
+    const storedUser = localStorage.getItem('dsa-prep-user');
+    const initialRoute = parseUrlPath(window.location.pathname, getInitialTopics(), !!storedUser);
+    return initialRoute.page;
+  });
+
+  const [selectedTopic, setSelectedTopic] = useState(() => {
+    const storedUser = localStorage.getItem('dsa-prep-user');
+    const initialRoute = parseUrlPath(window.location.pathname, getInitialTopics(), !!storedUser);
+    return initialRoute.topic;
+  });
+
+  const [activeReminderFilter, setActiveReminderFilter] = useState(() => {
+    const STORAGE_KEY = "dsa-prep-tracker-v1";
+    try {
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (stored && stored.activeReminderFilter) {
+        return stored.activeReminderFilter;
+      }
+    } catch (e) {}
+    return "3";
+  });
+
   const [searchMode, setSearchMode] = useState("name");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortColumn, setSortColumn] = useState("number");
   const [sortDirection, setSortDirection] = useState("asc");
-
-  // Page routing state
-  const [currentPage, setCurrentPage] = useState(() => {
-    const storedUser = localStorage.getItem('dsa-prep-user');
-    return storedUser ? 'welcome' : 'landing';
-  });
 
   // Modal states
   const [isProblemModalOpen, setIsProblemModalOpen] = useState(false);
@@ -63,80 +242,83 @@ export default function App() {
     return isFinite(stored) ? stored : 300;
   });
 
-  // Load and Clean State from LocalStorage
+  const isFirstRender = useRef(true);
+
+  // Synchronize URL path with React state
   useEffect(() => {
-    const STORAGE_KEY = "dsa-prep-tracker-v1";
-    let stored = null;
-    try {
-      stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    } catch (e) {
-      localStorage.removeItem(STORAGE_KEY);
-    }
-
-    let initialTopics = ["Array", "Sliding Window", "Backtracking"];
-    let initialProblems = [
-      {
-        id: generateUUID(),
-        number: "1",
-        name: "Two Sum",
-        link: "https://leetcode.com/problems/two-sum/",
-        tags: ["Array"],
-        descriptions: {
-          Array: "Use a hash map to remember complements while scanning once."
-        },
-        solved: false,
-        reminderDays: ""
-      },
-      {
-        id: generateUUID(),
-        number: "2",
-        name: "Longest Substring Without Repeating Characters",
-        link: "https://leetcode.com/problems/longest-substring-without-repeating-characters/",
-        tags: ["Sliding Window", "Array"],
-        descriptions: {
-          "Sliding Window": "Move left pointer past the previous matching character.",
-          Array: "Track last seen indexes in an array/map for O(n)."
-        },
-        solved: true,
-        reminderDays: "7",
-        reminderSetAt: todayString()
+    let targetPath = '/';
+    if (currentPage === 'login') {
+      targetPath = '/signin';
+    } else if (currentPage === 'signup') {
+      targetPath = '/signup';
+    } else if (currentPage === 'welcome') {
+      targetPath = '/home';
+    } else if (currentPage === 'tracker') {
+      if (selectedTopic === 'All Problems' || selectedTopic === 'All Notes') {
+        targetPath = '/problems';
+      } else if (selectedTopic === 'Reminders') {
+        targetPath = '/problem/reminders';
+      } else {
+        const slug = selectedTopic.toLowerCase().replace(/\s+/g, '-');
+        targetPath = `/problem/${slug}`;
       }
-    ];
-    let initialSelected = "All Problems";
-    let initialReminderFilter = "3";
-
-    if (stored && Array.isArray(stored.topics) && Array.isArray(stored.problems)) {
-      initialTopics = stored.topics;
-      initialProblems = stored.problems;
-      initialSelected = stored.selectedTopic || "All Problems";
-      initialReminderFilter = stored.activeReminderFilter || "3";
+    } else if (currentPage === 'notes') {
+      if (selectedTopic === 'All Notes' || selectedTopic === 'All Problems') {
+        targetPath = '/notes';
+      } else {
+        const slug = selectedTopic.toLowerCase().replace(/\s+/g, '-');
+        targetPath = `/notes/${slug}`;
+      }
     }
 
-    // Clean topics and selected topic state
-    if (!initialTopics.length) initialTopics = ["Array"];
-    if (!initialTopics.includes(initialSelected) && initialSelected !== "All Problems" && initialSelected !== "Reminders") {
-      initialSelected = "All Problems";
+    if (window.location.pathname !== targetPath) {
+      if (isFirstRender.current) {
+        window.history.replaceState(null, '', targetPath);
+      } else {
+        window.history.pushState(null, '', targetPath);
+      }
     }
+    isFirstRender.current = false;
+  }, [currentPage, selectedTopic]);
 
-    const cleanedProblems = initialProblems.map((problem) => {
-      const rDays = ["3", "7", "15"].includes(String(problem.reminderDays)) ? String(problem.reminderDays) : "";
-      const rSetAt = rDays ? problem.reminderSetAt || todayString() : "";
-      const rDueDate = rDays ? problem.reminderDueDate || getDateAfterDays(rSetAt, Number.parseInt(rDays, 10)) : "";
-      return {
-        ...problem,
-        tags: (problem.tags || []).filter((tag) => initialTopics.includes(tag)).slice(0, 2),
-        solved: Boolean(problem.solved),
-        reminderDays: rDays,
-        reminderSetAt: rSetAt,
-        reminderDueDate: rDueDate
-      };
-    });
+  // Handle browser back/forward buttons (popstate)
+  useEffect(() => {
+    const handlePopState = () => {
+      const storedUser = localStorage.getItem('dsa-prep-user');
+      const { page, topic } = parseUrlPath(window.location.pathname, topics, !!storedUser);
+      
+      // Enforce auth check during popstate
+      if (!storedUser) {
+        if (page === 'login' || page === 'signup') {
+          setCurrentPage(page);
+        } else {
+          setCurrentPage('landing');
+          if (window.location.pathname !== '/') {
+            window.history.replaceState(null, '', '/');
+          }
+        }
+      } else {
+        if (page === 'landing' || page === 'login' || page === 'signup') {
+          setCurrentPage('welcome');
+          if (window.location.pathname !== '/home') {
+            window.history.replaceState(null, '', '/home');
+          }
+        } else {
+          setCurrentPage(page);
+          let cleanedTopic = topic;
+          if (page === 'notes' && topic === 'All Problems') {
+            cleanedTopic = 'All Notes';
+          } else if (page === 'tracker' && topic === 'All Notes') {
+            cleanedTopic = 'All Problems';
+          }
+          setSelectedTopic(cleanedTopic);
+        }
+      }
+    };
 
-    setTopics(initialTopics);
-    setProblems(cleanedProblems);
-    setSelectedTopic(initialSelected);
-    setActiveReminderFilter(initialReminderFilter);
-  }, []);
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [topics]);
 
   // Persist State to LocalStorage on change
   useEffect(() => {
@@ -388,6 +570,21 @@ export default function App() {
   if (currentPage === 'welcome') {
     return (
       <WelcomePage
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        onNavigate={setCurrentPage}
+      />
+    );
+  }
+
+  if (currentPage === 'notes') {
+    return (
+      <NotesPage
+        topics={topics}
+        selectedTopic={selectedTopic}
+        onSelectTopic={setSelectedTopic}
+        notes={notes}
+        setNotes={setNotes}
         theme={theme}
         onToggleTheme={handleToggleTheme}
         onNavigate={setCurrentPage}

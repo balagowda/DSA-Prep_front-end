@@ -28,7 +28,8 @@ export default function ProblemPanel({
   onSort,
   multiTopicCount,
   theme,
-  onToggleTheme
+  onToggleTheme,
+  onGoHome
 }) {
   const isReminders = selectedTopic === 'Reminders';
   const isAllProblems = selectedTopic === 'All Problems';
@@ -47,6 +48,7 @@ export default function ProblemPanel({
         onAddProblem={onAddProblem}
         theme={theme}
         onToggleTheme={onToggleTheme}
+        onGoHome={onGoHome}
       />
 
       {isReminders ? (

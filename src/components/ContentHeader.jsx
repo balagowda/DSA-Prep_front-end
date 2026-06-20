@@ -8,7 +8,8 @@ export default function ContentHeader({
   onDeleteTopic, 
   onAddProblem,
   theme,
-  onToggleTheme
+  onToggleTheme,
+  onGoHome
 }) {
   const isReminders = selectedTopic === 'Reminders';
 
@@ -19,6 +20,19 @@ export default function ContentHeader({
         <h2 id="selectedTopicTitle">{selectedTopic}</h2>
       </div>
       <div className="header-actions">
+        <button 
+          className="ghost-button home-back-btn" 
+          type="button" 
+          onClick={onGoHome}
+          title="Back to Home"
+          style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+          <span>Home</span>
+        </button>
         {selectedTopic === 'All Problems' && (
           <button 
             className="theme-toggle-btn" 
