@@ -1,4 +1,5 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import * as api from '../utils/api';
 
 function ThemeToggle({ theme, onToggleTheme }) {
   return (
@@ -69,24 +70,31 @@ export default function ProfilePage({ user, onUserUpdate, theme, onToggleTheme, 
       }
 
       const reader = new FileReader();
-      reader.onload = (event) => {
+      reader.onload = async (event) => {
         const base64Data = event.target.result;
         setProfilePic(base64Data);
         // Automatically save image change
-        const updated = {
-          ...displayUser,
-          profilePic: base64Data
-        };
-        localStorage.setItem('dsa-prep-user', JSON.stringify(updated));
-        onUserUpdate(updated);
-        setProfileSuccess('Profile picture updated!');
-        setTimeout(() => setProfileSuccess(''), 3000);
+        try {
+          const updated = await api.updateProfile({
+            name,
+            email,
+            role,
+            bio,
+            profilePic: base64Data
+          });
+          localStorage.setItem('dsa-prep-user', JSON.stringify(updated));
+          onUserUpdate(updated);
+          setProfileSuccess('Profile picture updated!');
+          setTimeout(() => setProfileSuccess(''), 3000);
+        } catch (err) {
+          setProfileError(err.message || 'Failed to update profile picture');
+        }
       };
       reader.readAsDataURL(file);
     }
   };
 
-  const handleProfileSubmit = (e) => {
+  const handleProfileSubmit = async (e) => {
     e.preventDefault();
     setProfileSuccess('');
     setProfileError('');
@@ -100,33 +108,29 @@ export default function ProfilePage({ user, onUserUpdate, theme, onToggleTheme, 
       return;
     }
 
-    const updated = {
-      ...displayUser,
-      name,
-      email,
-      role,
-      bio,
-      profilePic
-    };
+    try {
+      const updated = await api.updateProfile({
+        name,
+        email,
+        role,
+        bio,
+        profilePic
+      });
 
-    localStorage.setItem('dsa-prep-user', JSON.stringify(updated));
-    onUserUpdate(updated);
+      localStorage.setItem('dsa-prep-user', JSON.stringify(updated));
+      onUserUpdate(updated);
 
-    setProfileSuccess('Profile details saved successfully!');
-    setTimeout(() => setProfileSuccess(''), 3000);
+      setProfileSuccess('Profile details saved successfully!');
+      setTimeout(() => setProfileSuccess(''), 3000);
+    } catch (err) {
+      setProfileError(err.message || 'Failed to update profile');
+    }
   };
 
-  const handlePasswordSubmit = (e) => {
+  const handlePasswordSubmit = async (e) => {
     e.preventDefault();
     setPasswordSuccess('');
     setPasswordError('');
-
-    const savedPassword = displayUser.password || 'password123';
-
-    if (currentPassword !== savedPassword) {
-      setPasswordError('Current password is incorrect.');
-      return;
-    }
 
     if (newPassword.length < 6) {
       setPasswordError('New password must be at least 6 characters.');
@@ -138,23 +142,24 @@ export default function ProfilePage({ user, onUserUpdate, theme, onToggleTheme, 
       return;
     }
 
-    const updated = {
-      ...displayUser,
-      password: newPassword
-    };
+    try {
+      await api.updatePassword({
+        currentPassword,
+        newPassword
+      });
 
-    localStorage.setItem('dsa-prep-user', JSON.stringify(updated));
-    onUserUpdate(updated);
-
-    setPasswordSuccess('Password updated successfully!');
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
-    
-    setTimeout(() => {
-      setPasswordSuccess('');
-      setIsPasswordFormOpen(false);
-    }, 3000);
+      setPasswordSuccess('Password updated successfully!');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      
+      setTimeout(() => {
+        setPasswordSuccess('');
+        setIsPasswordFormOpen(false);
+      }, 3000);
+    } catch (err) {
+      setPasswordError(err.message || 'Failed to update password');
+    }
   };
 
   return (

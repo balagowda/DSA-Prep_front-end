@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { signup, login, setToken } from '../utils/api';
 
 export default function AuthPages({ 
   initialMode = 'login', 
@@ -18,7 +19,7 @@ export default function AuthPages({
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -44,17 +45,23 @@ export default function AuthPages({
       return;
     }
 
-    // Simulate login / signup loading
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
-      // Store user details in localStorage
-      localStorage.setItem('dsa-prep-user', JSON.stringify({
-        email,
-        name: mode === 'signup' ? name : email.split('@')[0]
-      }));
+    try {
+      let response;
+      if (mode === 'signup') {
+        response = await signup({ name, email, password });
+      } else {
+        response = await login({ email, password });
+      }
+      
+      setToken(response.token);
+      localStorage.setItem('dsa-prep-user', JSON.stringify(response.user));
       onNavigate('welcome');
-    }, 1000);
+    } catch (err) {
+      setError(err.message || 'Authentication failed');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (

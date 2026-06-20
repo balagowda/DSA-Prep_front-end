@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { generateUUID } from '../utils/dsaUtils';
+import * as api from '../utils/api';
 
 export default function NotesPage({
   topics,
@@ -41,26 +41,32 @@ export default function NotesPage({
   };
 
   // Handle save note
-  const handleSaveNote = (e) => {
+  const handleSaveNote = async (e) => {
     e.preventDefault();
     if (!noteTitle.trim() || !noteDescription.trim()) return;
 
-    const newNote = {
-      id: generateUUID(),
-      topic: noteTopic,
-      title: noteTitle.trim(),
-      description: noteDescription.trim(),
-      createdAt: new Date().toISOString()
-    };
-
-    setNotes([...notes, newNote]);
-    setIsModalOpen(false);
+    try {
+      const created = await api.createNote({
+        topic: noteTopic,
+        title: noteTitle.trim(),
+        description: noteDescription.trim()
+      });
+      setNotes([...notes, created]);
+      setIsModalOpen(false);
+    } catch (error) {
+      console.error("Failed to save note", error);
+    }
   };
 
   // Handle delete note
-  const handleDeleteNote = (id) => {
+  const handleDeleteNote = async (id) => {
     if (window.confirm('Are you sure you want to delete this note?')) {
-      setNotes(notes.filter((note) => note.id !== id));
+      try {
+        await api.deleteNote(id);
+        setNotes(notes.filter((note) => note.id !== id));
+      } catch (error) {
+        console.error("Failed to delete note", error);
+      }
     }
   };
 

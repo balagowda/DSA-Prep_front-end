@@ -10,13 +10,13 @@ import NotesPage from './components/NotesPage';
 import ProfilePage from './components/ProfilePage';
 import AppFooter from './components/AppFooter';
 import { 
-  generateUUID, 
   normalizeTopic, 
   todayString, 
   getDynamicReminderCategory,
   naturalSort,
   getDateAfterDays
 } from './utils/dsaUtils';
+import * as api from './utils/api';
 
 const findTopicFromSlug = (slug, topicsList) => {
   if (!slug) return "All Problems";
@@ -79,114 +79,12 @@ const parseUrlPath = (pathname, topicsList, hasUser) => {
   return { page: 'welcome', topic: 'All Problems' };
 };
 
-const getInitialTopics = () => {
-  const STORAGE_KEY = "dsa-prep-tracker-v1";
-  try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (stored && Array.isArray(stored.topics) && stored.topics.length > 0) {
-      return stored.topics;
-    }
-  } catch (e) {}
-  return ["Array", "Sliding Window", "Backtracking"];
-};
-
-const getInitialProblems = (topicsList) => {
-  const STORAGE_KEY = "dsa-prep-tracker-v1";
-  let storedProblems = null;
-  try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (stored && Array.isArray(stored.problems)) {
-      storedProblems = stored.problems;
-    }
-  } catch (e) {}
-
-  if (!storedProblems) {
-    storedProblems = [
-      {
-        id: generateUUID(),
-        number: "1",
-        name: "Two Sum",
-        link: "https://leetcode.com/problems/two-sum/",
-        tags: ["Array"],
-        descriptions: {
-          Array: "Use a hash map to remember complements while scanning once."
-        },
-        solved: false,
-        reminderDays: ""
-      },
-      {
-        id: generateUUID(),
-        number: "2",
-        name: "Longest Substring Without Repeating Characters",
-        link: "https://leetcode.com/problems/longest-substring-without-repeating-characters/",
-        tags: ["Sliding Window", "Array"],
-        descriptions: {
-          "Sliding Window": "Move left pointer past the previous matching character.",
-          Array: "Track last seen indexes in an array/map for O(n)."
-        },
-        solved: true,
-        reminderDays: "7",
-        reminderSetAt: todayString()
-      }
-    ];
-  }
-
-  return storedProblems.map((problem) => {
-    const rDays = ["3", "7", "15"].includes(String(problem.reminderDays)) ? String(problem.reminderDays) : "";
-    const rSetAt = rDays ? problem.reminderSetAt || todayString() : "";
-    const rDueDate = rDays ? problem.reminderDueDate || getDateAfterDays(rSetAt, Number.parseInt(rDays, 10)) : "";
-    return {
-      ...problem,
-      tags: (problem.tags || []).filter((tag) => topicsList.includes(tag)).slice(0, 2),
-      solved: Boolean(problem.solved),
-      reminderDays: rDays,
-      reminderSetAt: rSetAt,
-      reminderDueDate: rDueDate
-    };
-  });
-};
-
-const getInitialNotes = () => {
-  const STORAGE_KEY = "dsa-prep-notes-v1";
-  try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (stored && Array.isArray(stored)) {
-      return stored;
-    }
-  } catch (e) {}
-  
-  return [
-    {
-      id: "note-1",
-      topic: "Array",
-      title: "Two Pointer Approach",
-      description: "Initialize one pointer at the start and one at the end of a sorted array. Move them inward based on the target sum comparison to achieve O(N) time complexity instead of O(N²)."
-    },
-    {
-      id: "note-2",
-      topic: "Sliding Window",
-      title: "Dynamic Window Template",
-      description: "Keep expanding the window by moving the right boundary. When the constraint is violated, shrink from the left until the constraint holds. Record maximum or minimum lengths at each valid step."
-    },
-    {
-      id: "note-3",
-      topic: "Backtracking",
-      title: "State Decisions and Undo",
-      description: "When traversing tree decision paths, add current choice to state, recurse deeper, and then remove the choice (backtrack) to explore other candidate branches cleanly."
-    }
-  ];
-};
-
 export default function App() {
-  const [topics, setTopics] = useState(getInitialTopics);
-  const [problems, setProblems] = useState(() => getInitialProblems(getInitialTopics()));
-  const [notes, setNotes] = useState(getInitialNotes);
+  const [topics, setTopics] = useState([]);
+  const [problems, setProblems] = useState([]);
+  const [notes, setNotes] = useState([]);
+  const [isDataLoaded, setIsDataLoaded] = useState(false);
 
-  // Persist Notes state to LocalStorage on change
-  useEffect(() => {
-    localStorage.setItem("dsa-prep-notes-v1", JSON.stringify(notes));
-  }, [notes]);
-  
   const [user, setUser] = useState(() => {
     try {
       const stored = localStorage.getItem('dsa-prep-user');
@@ -196,9 +94,43 @@ export default function App() {
     }
   });
 
+  const loadUserData = async () => {
+    try {
+      const [topicsRes, problemsRes, notesRes] = await Promise.all([
+        api.getTopics(),
+        api.getProblems(),
+        api.getNotes()
+      ]);
+      const fetchedTopics = (topicsRes || []).map(t => t.name);
+      setTopics(fetchedTopics);
+      setProblems(problemsRes || []);
+      setNotes(notesRes || []);
+      setIsDataLoaded(true);
+
+      const storedUser = localStorage.getItem('dsa-prep-user');
+      const route = parseUrlPath(window.location.pathname, fetchedTopics, !!storedUser);
+      if (route.topic) {
+        setSelectedTopic(route.topic);
+      }
+    } catch (error) {
+      console.error("Failed to load user data", error);
+    }
+  };
+
+  useEffect(() => {
+    if (api.getToken() && user) {
+      loadUserData();
+    }
+  }, [user]);
+
   const handleNavigate = (page) => {
     if (page === 'landing' || page === 'login' || page === 'signup') {
       setUser(null);
+      api.removeToken();
+      setTopics([]);
+      setProblems([]);
+      setNotes([]);
+      setIsDataLoaded(false);
     } else {
       try {
         const stored = localStorage.getItem('dsa-prep-user');
@@ -210,26 +142,17 @@ export default function App() {
 
   const [currentPage, setCurrentPage] = useState(() => {
     const storedUser = localStorage.getItem('dsa-prep-user');
-    const initialRoute = parseUrlPath(window.location.pathname, getInitialTopics(), !!storedUser);
+    const initialRoute = parseUrlPath(window.location.pathname, [], !!storedUser);
     return initialRoute.page;
   });
 
   const [selectedTopic, setSelectedTopic] = useState(() => {
     const storedUser = localStorage.getItem('dsa-prep-user');
-    const initialRoute = parseUrlPath(window.location.pathname, getInitialTopics(), !!storedUser);
+    const initialRoute = parseUrlPath(window.location.pathname, [], !!storedUser);
     return initialRoute.topic;
   });
 
-  const [activeReminderFilter, setActiveReminderFilter] = useState(() => {
-    const STORAGE_KEY = "dsa-prep-tracker-v1";
-    try {
-      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      if (stored && stored.activeReminderFilter) {
-        return stored.activeReminderFilter;
-      }
-    } catch (e) {}
-    return "3";
-  });
+  const [activeReminderFilter, setActiveReminderFilter] = useState("3");
 
   const [searchMode, setSearchMode] = useState("name");
   const [searchQuery, setSearchQuery] = useState("");
@@ -347,18 +270,7 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [topics]);
 
-  // Persist State to LocalStorage on change
-  useEffect(() => {
-    if (topics.length > 0) {
-      const STORAGE_KEY = "dsa-prep-tracker-v1";
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        topics,
-        problems,
-        selectedTopic,
-        activeReminderFilter
-      }));
-    }
-  }, [topics, problems, selectedTopic, activeReminderFilter]);
+  // Removed LocalStorage persistence for topics/problems
 
   // Adjust sidebar width property on shell element
   useEffect(() => {
@@ -403,9 +315,14 @@ export default function App() {
   };
 
   // Topic Handlers
-  const handleAddTopic = (newTopic) => {
-    setTopics([...topics, newTopic]);
-    setSelectedTopic(newTopic);
+  const handleAddTopic = async (newTopic) => {
+    try {
+      await api.createTopic({ name: newTopic });
+      setTopics([...topics, newTopic]);
+      setSelectedTopic(newTopic);
+    } catch (error) {
+      console.error("Failed to add topic", error);
+    }
   };
 
   const handleRenameTopic = async () => {
@@ -421,19 +338,24 @@ export default function App() {
     );
     if (!next || next === current || topics.includes(next) || next.toLowerCase() === "all problems") return;
 
-    setTopics(topics.map((t) => (t === current ? next : t)));
-    setProblems(problems.map((problem) => {
-      if (!problem.tags.includes(current)) return problem;
-      const descriptionsCopy = { ...problem.descriptions };
-      descriptionsCopy[next] = descriptionsCopy[current] || "";
-      delete descriptionsCopy[current];
-      return {
-        ...problem,
-        tags: problem.tags.map((tag) => (tag === current ? next : tag)),
-        descriptions: descriptionsCopy
-      };
-    }));
-    setSelectedTopic(next);
+    try {
+      await api.renameTopic(current, next);
+      setTopics(topics.map((t) => (t === current ? next : t)));
+      setProblems(problems.map((problem) => {
+        if (!problem.tags.includes(current)) return problem;
+        const descriptionsCopy = { ...problem.descriptions };
+        descriptionsCopy[next] = descriptionsCopy[current] || "";
+        delete descriptionsCopy[current];
+        return {
+          ...problem,
+          tags: problem.tags.map((tag) => (tag === current ? next : tag)),
+          descriptions: descriptionsCopy
+        };
+      }));
+      setSelectedTopic(next);
+    } catch (error) {
+      console.error("Failed to rename topic", error);
+    }
   };
 
   const handleDeleteTopic = async () => {
@@ -457,24 +379,37 @@ export default function App() {
     });
     if (!confirmed) return;
 
-    const nextTopics = topics.filter((t) => t !== topic);
-    setTopics(nextTopics);
-    setProblems(problems.map((problem) => ({
-      ...problem,
-      tags: problem.tags.filter((tag) => tag !== topic)
-    })));
-    setSelectedTopic(nextTopics[0]);
+    try {
+      await api.deleteTopic(topic);
+      const nextTopics = topics.filter((t) => t !== topic);
+      setTopics(nextTopics);
+      setProblems(problems.map((problem) => ({
+        ...problem,
+        tags: problem.tags.filter((tag) => tag !== topic)
+      })));
+      setSelectedTopic(nextTopics[0]);
+    } catch (error) {
+      console.error("Failed to delete topic", error);
+    }
   };
 
   // Problem Handlers
-  const handleToggleSolved = (id, isSolved) => {
-    setProblems(problems.map((problem) => {
-      if (problem.id !== id) return problem;
-      return {
-        ...problem,
-        solved: isSolved
-      };
-    }));
+  const handleToggleSolved = async (id, isSolved) => {
+    try {
+      const problem = problems.find(p => p.id === id);
+      if (problem) {
+        await api.updateProblem(id, { ...problem, solved: isSolved });
+        setProblems(problems.map((p) => {
+          if (p.id !== id) return p;
+          return {
+            ...p,
+            solved: isSolved
+          };
+        }));
+      }
+    } catch (error) {
+      console.error("Failed to toggle solved status", error);
+    }
   };
 
   const handleEditProblem = (problem) => {
@@ -487,17 +422,19 @@ export default function App() {
     setIsProblemModalOpen(true);
   };
 
-  const handleSaveProblem = (savedProblem) => {
-    if (savedProblem.id) {
-      // Edit
-      setProblems(problems.map((p) => p.id === savedProblem.id ? savedProblem : p));
-    } else {
-      // Create
-      const newProblem = {
-        ...savedProblem,
-        id: generateUUID()
-      };
-      setProblems([...problems, newProblem]);
+  const handleSaveProblem = async (savedProblem) => {
+    try {
+      if (savedProblem.id) {
+        // Edit
+        const updated = await api.updateProblem(savedProblem.id, savedProblem);
+        setProblems(problems.map((p) => p.id === updated.id ? updated : p));
+      } else {
+        // Create
+        const created = await api.createProblem(savedProblem);
+        setProblems([...problems, created]);
+      }
+    } catch (error) {
+      console.error("Failed to save problem", error);
     }
   };
 
@@ -511,8 +448,13 @@ export default function App() {
     }
   };
 
-  const handleDeleteProblem = (id) => {
-    setProblems(problems.filter((p) => p.id !== id));
+  const handleDeleteProblem = async (id) => {
+    try {
+      await api.deleteProblem(id);
+      setProblems(problems.filter((p) => p.id !== id));
+    } catch (error) {
+      console.error("Failed to delete problem", error);
+    }
   };
 
   // Compute base visible problems list
