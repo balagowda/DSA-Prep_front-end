@@ -95,32 +95,107 @@ function ThemeToggle({ theme, onToggleTheme }) {
   );
 }
 
-export default function WelcomePage({ theme, onToggleTheme, onNavigate }) {
-  const user = JSON.parse(localStorage.getItem('dsa-prep-user')) || { name: 'Coder' };
+export default function WelcomePage({ user, theme, onToggleTheme, onNavigate }) {
+  const [isDropdownOpen, setIsDropdownOpen] = React.useState(false);
+  const dropdownRef = React.useRef(null);
+
+  React.useEffect(() => {
+    function handleClickOutside(event) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsDropdownOpen(false);
+      }
+    }
+    if (isDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isDropdownOpen]);
 
   const handleLogout = () => {
     localStorage.removeItem('dsa-prep-user');
     onNavigate('landing');
   };
 
+  const displayUser = user || { name: 'Coder', email: '' };
+
   return (
     <div className="welcome-container">
       {/* ── Header ── */}
       <header className="welcome-header">
         <div className="welcome-user-info">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--green)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-            <circle cx="12" cy="7" r="4"></circle>
-          </svg>
+          {displayUser.profilePic ? (
+            <img src={displayUser.profilePic} alt={displayUser.name} className="welcome-avatar-static" />
+          ) : (
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--green)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          )}
           <span className="user-welcome-text">
-            Welcome, <strong style={{ color: 'var(--green)' }}>{user.name}</strong>!
+            Welcome, <strong style={{ color: 'var(--green)' }}>{displayUser.name}</strong>!
           </span>
         </div>
         <div className="welcome-header-actions">
           <ThemeToggle theme={theme} onToggleTheme={onToggleTheme} />
-          <button type="button" className="ghost-button logout-btn" onClick={handleLogout}>
-            Sign Out
-          </button>
+          
+          <div className="profile-dropdown-container" ref={dropdownRef}>
+            <button 
+              type="button" 
+              className="profile-trigger-btn" 
+              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+              aria-expanded={isDropdownOpen}
+              aria-label="User profile menu"
+            >
+              {displayUser.profilePic ? (
+                <img src={displayUser.profilePic} alt={displayUser.name} className="header-profile-avatar" />
+              ) : (
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+              )}
+            </button>
+            {isDropdownOpen && (
+              <div className="profile-dropdown-menu">
+                <div className="dropdown-user-details">
+                  <span className="dropdown-username">{displayUser.name}</span>
+                  {displayUser.email && <span className="dropdown-email">{displayUser.email}</span>}
+                </div>
+                <hr className="dropdown-divider" />
+                <button 
+                  type="button" 
+                  className="dropdown-item" 
+                  onClick={() => {
+                    setIsDropdownOpen(false);
+                    onNavigate('profile');
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="dropdown-icon">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                  </svg>
+                  <span>Edit Profile</span>
+                </button>
+                <button 
+                  type="button" 
+                  className="dropdown-item logout-dropdown-item" 
+                  onClick={() => {
+                    setIsDropdownOpen(false);
+                    handleLogout();
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="dropdown-icon">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <polyline points="16 17 21 12 16 7"></polyline>
+                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                  </svg>
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 

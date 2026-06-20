@@ -7,6 +7,7 @@ import LandingPage from './components/LandingPage';
 import AuthPages from './components/AuthPages';
 import WelcomePage from './components/WelcomePage';
 import NotesPage from './components/NotesPage';
+import ProfilePage from './components/ProfilePage';
 import AppFooter from './components/AppFooter';
 import { 
   generateUUID, 
@@ -48,6 +49,9 @@ const parseUrlPath = (pathname, topicsList, hasUser) => {
   
   if (path === 'signin' || path === 'signup' || !path || path === 'home') {
     return { page: 'welcome', topic: 'All Problems' };
+  }
+  if (path === 'profile') {
+    return { page: 'profile', topic: 'All Problems' };
   }
   if (path === 'problems') {
     return { page: 'tracker', topic: 'All Problems' };
@@ -183,6 +187,27 @@ export default function App() {
     localStorage.setItem("dsa-prep-notes-v1", JSON.stringify(notes));
   }, [notes]);
   
+  const [user, setUser] = useState(() => {
+    try {
+      const stored = localStorage.getItem('dsa-prep-user');
+      return stored ? JSON.parse(stored) : null;
+    } catch (e) {
+      return null;
+    }
+  });
+
+  const handleNavigate = (page) => {
+    if (page === 'landing' || page === 'login' || page === 'signup') {
+      setUser(null);
+    } else {
+      try {
+        const stored = localStorage.getItem('dsa-prep-user');
+        if (stored) setUser(JSON.parse(stored));
+      } catch (e) {}
+    }
+    setCurrentPage(page);
+  };
+
   const [currentPage, setCurrentPage] = useState(() => {
     const storedUser = localStorage.getItem('dsa-prep-user');
     const initialRoute = parseUrlPath(window.location.pathname, getInitialTopics(), !!storedUser);
@@ -253,6 +278,8 @@ export default function App() {
       targetPath = '/signup';
     } else if (currentPage === 'welcome') {
       targetPath = '/home';
+    } else if (currentPage === 'profile') {
+      targetPath = '/profile';
     } else if (currentPage === 'tracker') {
       if (selectedTopic === 'All Problems' || selectedTopic === 'All Notes') {
         targetPath = '/problems';
@@ -538,7 +565,7 @@ export default function App() {
         <LandingPage
           theme={theme}
           onToggleTheme={handleToggleTheme}
-          onNavigate={setCurrentPage}
+          onNavigate={handleNavigate}
         />
         <AppFooter />
       </>
@@ -551,7 +578,7 @@ export default function App() {
         initialMode="login"
         theme={theme}
         onToggleTheme={handleToggleTheme}
-        onNavigate={setCurrentPage}
+        onNavigate={handleNavigate}
       />
     );
   }
@@ -562,7 +589,7 @@ export default function App() {
         initialMode="signup"
         theme={theme}
         onToggleTheme={handleToggleTheme}
-        onNavigate={setCurrentPage}
+        onNavigate={handleNavigate}
       />
     );
   }
@@ -570,9 +597,22 @@ export default function App() {
   if (currentPage === 'welcome') {
     return (
       <WelcomePage
+        user={user}
         theme={theme}
         onToggleTheme={handleToggleTheme}
-        onNavigate={setCurrentPage}
+        onNavigate={handleNavigate}
+      />
+    );
+  }
+
+  if (currentPage === 'profile') {
+    return (
+      <ProfilePage
+        user={user}
+        onUserUpdate={setUser}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        onNavigate={handleNavigate}
       />
     );
   }
@@ -587,7 +627,7 @@ export default function App() {
         setNotes={setNotes}
         theme={theme}
         onToggleTheme={handleToggleTheme}
-        onNavigate={setCurrentPage}
+        onNavigate={handleNavigate}
       />
     );
   }
@@ -638,7 +678,7 @@ export default function App() {
         multiTopicCount={multiTopicCount}
         theme={theme}
         onToggleTheme={handleToggleTheme}
-        onGoHome={() => setCurrentPage('welcome')}
+        onGoHome={() => handleNavigate('welcome')}
       />
 
       {/* Modal Dialog */}
