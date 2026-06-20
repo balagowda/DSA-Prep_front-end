@@ -9,7 +9,8 @@ export default function NotesPage({
   setNotes,
   theme,
   onToggleTheme,
-  onNavigate
+  onNavigate,
+  showDialog
 }) {
   const [sidebarSearch, setSidebarSearch] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -60,7 +61,14 @@ export default function NotesPage({
 
   // Handle delete note
   const handleDeleteNote = async (id) => {
-    if (window.confirm('Are you sure you want to delete this note?')) {
+    const confirmed = await showDialog({
+      title: "Delete Note",
+      message: "Are you sure you want to delete this note?",
+      confirmText: "Delete",
+      danger: true,
+      tone: "Delete"
+    });
+    if (confirmed) {
       try {
         await api.deleteNote(id);
         setNotes(notes.filter((note) => note.id !== id));

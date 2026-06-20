@@ -570,6 +570,7 @@ export default function App() {
         theme={theme}
         onToggleTheme={handleToggleTheme}
         onNavigate={handleNavigate}
+        showDialog={showDialog}
       />
     );
   }
@@ -631,7 +632,7 @@ export default function App() {
         topics={topics}
         onSave={handleSaveProblem}
         onDelete={handleDeleteProblem}
-        onAddTopic={(tag) => setTopics([...topics, tag])}
+        onAddTopic={handleAddTopic}
         showDialog={showDialog}
       />
 
