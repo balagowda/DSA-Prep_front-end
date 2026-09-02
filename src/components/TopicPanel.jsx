@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { normalizeTopic } from '../utils/dsaUtils';
 
 export default function TopicPanel({ 
@@ -42,7 +42,7 @@ export default function TopicPanel({
   const uniqueSolved = problems.filter((p) => p.solved).length;
   const totalSectors = solvedByTopic.reduce((sum, item) => sum + item.count, 0);
 
-  let gradient = '';
+  let gradient;
   const chartSegments = [];
   if (!totalSectors) {
     gradient = isLight 

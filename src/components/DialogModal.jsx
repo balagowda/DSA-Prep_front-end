@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 export default function DialogModal({ options, onClose, onConfirm }) {
   const [value, setValue] = useState(options.inputValue || '');

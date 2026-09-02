@@ -1,10 +1,13 @@
 {
-  "name": "dsa-app-01",
+  "name": "dsa-system-design-prep",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/dev.js",
+    "web": "vite",
+    "server": "node server/index.js",
+    "set-password": "node scripts/set-password.js",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"

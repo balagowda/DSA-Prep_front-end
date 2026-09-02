@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { todayString, getDateAfterDays } from '../utils/dsaUtils';
 
+/** Mounted only while open and keyed by the problem being edited, so the form
+ *  starts from the right values without a prop-sync effect. */
 export default function ProblemModal({ 
-  isOpen, 
   onClose, 
   problem, 
   topics, 
@@ -11,39 +12,14 @@ export default function ProblemModal({
   onAddTopic,
   showDialog 
 }) {
-  const [number, setNumber] = useState('');
-  const [name, setName] = useState('');
-  const [link, setLink] = useState('');
-  const [solved, setSolved] = useState(false);
-  const [reminderDays, setReminderDays] = useState('');
-  const [selectedTags, setSelectedTags] = useState([]);
-  const [descriptions, setDescriptions] = useState({});
+  const [number, setNumber] = useState(problem?.number || '');
+  const [name, setName] = useState(problem?.name || '');
+  const [link, setLink] = useState(problem?.link || '');
+  const [solved, setSolved] = useState(problem?.solved || false);
+  const [reminderDays, setReminderDays] = useState(problem?.reminderDays || '');
+  const [selectedTags, setSelectedTags] = useState(problem?.tags || []);
+  const [descriptions, setDescriptions] = useState(problem?.descriptions || {});
   const [tagSearchQuery, setTagSearchQuery] = useState('');
-
-  useEffect(() => {
-    if (isOpen) {
-      if (problem) {
-        setNumber(problem.number || '');
-        setName(problem.name || '');
-        setLink(problem.link || '');
-        setSolved(problem.solved || false);
-        setReminderDays(problem.reminderDays || '');
-        setSelectedTags(problem.tags || []);
-        setDescriptions(problem.descriptions || {});
-      } else {
-        setNumber('');
-        setName('');
-        setLink('');
-        setSolved(false);
-        setReminderDays('');
-        setSelectedTags([]);
-        setDescriptions({});
-      }
-      setTagSearchQuery('');
-    }
-  }, [isOpen, problem]);
-
-  if (!isOpen) return null;
 
   const query = tagSearchQuery.trim().toLowerCase();
   const availableTopics = query

@@ -1,4 +1,3 @@
-import React from 'react';
 import ProblemRow from './ProblemRow';
 import { getAssignedTopic, naturalSort } from '../utils/dsaUtils';
 
@@ -49,12 +48,9 @@ export default function RemindersTable({
         
         // Sort problems inside this group
         groupProblems.sort((a, b) => {
-          let comp = 0;
-          if (sortColumn === "number") {
-            comp = naturalSort(a.number, b.number);
-          } else {
-            comp = String(a.name).localeCompare(String(b.name), undefined, { sensitivity: "base" });
-          }
+          const comp = sortColumn === "number"
+            ? naturalSort(a.number, b.number)
+            : String(a.name).localeCompare(String(b.name), undefined, { sensitivity: "base" });
           return sortDirection === "asc" ? comp : -comp;
         });
 

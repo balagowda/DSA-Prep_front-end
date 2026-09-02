@@ -1,38 +1,12 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import * as api from '../utils/api';
+import Icon from './shared/Icon';
+import ThemeToggle from './shared/ThemeToggle';
 
-function ThemeToggle({ theme, onToggleTheme }) {
-  return (
-    <button
-      className="theme-toggle-btn"
-      type="button"
-      aria-label="Toggle theme"
-      title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-      onClick={onToggleTheme}
-    >
-      {theme === 'dark' ? (
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="theme-icon">
-          <circle cx="12" cy="12" r="5"></circle>
-          <line x1="12" y1="1" x2="12" y2="3"></line>
-          <line x1="12" y1="21" x2="12" y2="23"></line>
-          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-          <line x1="1" y1="12" x2="3" y2="12"></line>
-          <line x1="21" y1="12" x2="23" y2="12"></line>
-          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-        </svg>
-      ) : (
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="theme-icon">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-        </svg>
-      )}
-    </button>
-  );
-}
-
-export default function ProfilePage({ user, onUserUpdate, theme, onToggleTheme, onNavigate }) {
-  const displayUser = user || { name: 'Coder', email: '', role: '', bio: '', password: 'password123', profilePic: '' };
+export default function ProfilePage({
+  user, onUserUpdate, theme, onToggleTheme, onNavigate, backRoute = 'dsa-home'
+}) {
+  const displayUser = user || { name: 'Admin', username: 'admin', email: '', role: '', bio: '', profilePic: '' };
 
   const [name, setName] = useState(displayUser.name || '');
   const [email, setEmail] = useState(displayUser.email || '');
@@ -82,7 +56,6 @@ export default function ProfilePage({ user, onUserUpdate, theme, onToggleTheme, 
             bio,
             profilePic: base64Data
           });
-          localStorage.setItem('dsa-prep-user', JSON.stringify(updated));
           onUserUpdate(updated);
           setProfileSuccess('Profile picture updated!');
           setTimeout(() => setProfileSuccess(''), 3000);
@@ -103,8 +76,8 @@ export default function ProfilePage({ user, onUserUpdate, theme, onToggleTheme, 
       setProfileError('Display Name is required.');
       return;
     }
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setProfileError('Please enter a valid email address.');
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setProfileError('That email address does not look right.');
       return;
     }
 
@@ -117,9 +90,7 @@ export default function ProfilePage({ user, onUserUpdate, theme, onToggleTheme, 
         profilePic
       });
 
-      localStorage.setItem('dsa-prep-user', JSON.stringify(updated));
       onUserUpdate(updated);
-
       setProfileSuccess('Profile details saved successfully!');
       setTimeout(() => setProfileSuccess(''), 3000);
     } catch (err) {
@@ -166,15 +137,8 @@ export default function ProfilePage({ user, onUserUpdate, theme, onToggleTheme, 
     <div className="profile-container">
       {/* ── Header ── */}
       <header className="profile-header">
-        <button 
-          className="back-home-link" 
-          type="button" 
-          onClick={() => onNavigate('welcome')}
-        >
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="back-arrow">
-            <line x1="19" y1="12" x2="5" y2="12"></line>
-            <polyline points="12 19 5 12 12 5"></polyline>
-          </svg>
+        <button className="back-home-link" type="button" onClick={() => onNavigate(backRoute)}>
+          <Icon name="arrowLeft" size={16} className="back-arrow" />
           <span>Back to Dashboard</span>
         </button>
 
@@ -255,6 +219,18 @@ export default function ProfilePage({ user, onUserUpdate, theme, onToggleTheme, 
                 </div>
               )}
 
+              <div className="profile-input-group is-readonly">
+                <input
+                  type="text"
+                  id="profileUsername"
+                  placeholder=" "
+                  value={displayUser.username || 'admin'}
+                  readOnly
+                  title="Change this with: npm run set-password"
+                />
+                <label htmlFor="profileUsername">Sign-in Username</label>
+              </div>
+
               <div className="profile-input-group">
                 <input 
                   type="text" 
@@ -264,7 +240,7 @@ export default function ProfilePage({ user, onUserUpdate, theme, onToggleTheme, 
                   onChange={(e) => setName(e.target.value)}
                   required 
                 />
-                <label htmlFor="profileName">Username / Full Name</label>
+                <label htmlFor="profileName">Display Name</label>
               </div>
 
               <div className="profile-input-group">
@@ -274,9 +250,8 @@ export default function ProfilePage({ user, onUserUpdate, theme, onToggleTheme, 
                   placeholder=" " 
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  required 
                 />
-                <label htmlFor="profileEmail">Email Address</label>
+                <label htmlFor="profileEmail">Email Address (optional)</label>
               </div>
 
               <div className="profile-input-group">

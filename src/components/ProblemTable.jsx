@@ -1,4 +1,3 @@
-import React from 'react';
 import ProblemRow from './ProblemRow';
 
 export default function ProblemTable({ 

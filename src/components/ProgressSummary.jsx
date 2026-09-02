@@ -1,4 +1,3 @@
-import React from 'react';
 
 export default function ProgressSummary({ solvedCount, unsolvedCount }) {
   const total = solvedCount + unsolvedCount;

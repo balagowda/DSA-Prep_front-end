@@ -1,4 +1,3 @@
-import React from 'react';
 import ContentHeader from './ContentHeader';
 import StatsStrip from './StatsStrip';
 import ProgressSummary from './ProgressSummary';
@@ -10,7 +9,6 @@ import RemindersTable from './RemindersTable';
 export default function ProblemPanel({
   selectedTopic,
   topics,
-  problems,
   visibleProblems,
   onRenameTopic,
   onDeleteTopic,
@@ -29,7 +27,10 @@ export default function ProblemPanel({
   multiTopicCount,
   theme,
   onToggleTheme,
-  onGoHome
+  onGoHome,
+  user,
+  onNavigate,
+  onSignOut
 }) {
   const isReminders = selectedTopic === 'Reminders';
   const isAllProblems = selectedTopic === 'All Problems';
@@ -49,6 +50,9 @@ export default function ProblemPanel({
         theme={theme}
         onToggleTheme={onToggleTheme}
         onGoHome={onGoHome}
+        user={user}
+        onNavigate={onNavigate}
+        onSignOut={onSignOut}
       />
 
       {isReminders ? (
